@@ -85,17 +85,19 @@ setupTouchButton(buttons.down, "down");
 setupTouchButton(buttons.left, "left");
 setupTouchButton(buttons.right, "right");
 
-// GATE STYLING
-const gateStyle = document.createElement("style");
+// PHASE 7 + 8 STYLING
+const gameStyle = document.createElement("style");
 
-gateStyle.textContent = `
-#gate-layer {
+gameStyle.textContent = `
+#gate-layer, #crystal-layer {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  z-index: 3;
 }
+
+#gate-layer { z-index: 3; }
+#crystal-layer { z-index: 5; }
 
 .underwater-gate {
   position: absolute;
@@ -142,28 +144,87 @@ gateStyle.textContent = `
 }
 
 #gate-alert.show { opacity: 1; }
+
+#game-score {
+  position: absolute;
+  z-index: 7;
+  top: 14px;
+  right: 18px;
+  color: #a8faff;
+  font: bold 18px "Segoe UI", sans-serif;
+  letter-spacing: 2px;
+  text-shadow: 0 0 12px #00dfff;
+  pointer-events: none;
+}
+
+.energy-crystal {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  transform: rotate(45deg);
+  border: 2px solid #b9ffff;
+  background: linear-gradient(135deg,#e4ffff,#00d9ff,#0875b9);
+  box-shadow: 0 0 12px 4px #00dfff,
+              inset 0 0 8px white;
+  border-radius: 5px;
+}
+
+.energy-crystal::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  background: white;
+  opacity: .8;
+  box-shadow: 0 0 10px white;
+}
+
+.crystal-collected {
+  animation: crystalFlash .35s ease-out forwards;
+}
+
+@keyframes crystalFlash {
+  from { opacity: 1; transform: scale(1) rotate(45deg); }
+  to { opacity: 0; transform: scale(2.5) rotate(135deg); }
+}
 `;
 
-document.head.appendChild(gateStyle);
+document.head.appendChild(gameStyle);
 
-// GATE LAYER
+// GAME LAYERS
 const gateLayer = document.createElement("div");
 gateLayer.id = "gate-layer";
 gameContainer.appendChild(gateLayer);
+
+const crystalLayer = document.createElement("div");
+crystalLayer.id = "crystal-layer";
+gameContainer.appendChild(crystalLayer);
 
 const alertMessage = document.createElement("div");
 alertMessage.id = "gate-alert";
 alertMessage.textContent = "WARNING — GATE COLLISION";
 gameContainer.appendChild(alertMessage);
 
+const scoreDisplay = document.createElement("div");
+scoreDisplay.id = "game-score";
+scoreDisplay.textContent = "ENERGY: 0";
+gameContainer.appendChild(scoreDisplay);
+
+// GAME DATA
+let score = 0;
 let gates = [];
+let crystals = [];
+
 let lastGateTime = 0;
+let lastCrystalTime = 0;
 let lastFrameTime = 0;
 
 const gateWidth = 38;
 const gateGap = 205;
 const gateSpeed = 150;
 const gateInterval = 2800;
+
+const crystalSpeed = 180;
+const crystalInterval = 2200;
 
 // CREATE GATES
 function createGate() {
@@ -212,7 +273,71 @@ function createGate() {
   });
 }
 
-// COLLISION
+// CREATE ENERGY CRYSTALS
+function createCrystal() {
+  const crystal = document.createElement("div");
+  crystal.className = "energy-crystal";
+
+  const height = gameContainer.clientHeight;
+  const safeY = Math.max(30, height - 60);
+
+  const y = 30 + Math.random() * (safeY - 30);
+
+  crystalLayer.appendChild(crystal);
+
+  crystals.push({
+    element: crystal,
+    x: gameContainer.clientWidth,
+    y
+  });
+
+  crystal.style.left = gameContainer.clientWidth + "px";
+  crystal.style.top = y + "px";
+}
+
+// SCORE
+function updateScore() {
+  scoreDisplay.textContent = "ENERGY: " + score;
+}
+
+// CRYSTAL COLLECTION
+function updateCrystals(deltaTime) {
+  const sub = submarine.getBoundingClientRect();
+
+  for (let i = crystals.length - 1; i >= 0; i--) {
+    const crystal = crystals[i];
+
+    crystal.x -= crystalSpeed * deltaTime;
+    crystal.element.style.left = crystal.x + "px";
+
+    const rect = crystal.element.getBoundingClientRect();
+
+    const collected =
+      sub.right > rect.left &&
+      sub.left < rect.right &&
+      sub.bottom > rect.top &&
+      sub.top < rect.bottom;
+
+    if (collected) {
+      score += 10;
+      updateScore();
+
+      crystal.element.classList.add("crystal-collected");
+
+      setTimeout(() => crystal.element.remove(), 350);
+
+      crystals.splice(i, 1);
+      continue;
+    }
+
+    if (crystal.x + 24 < 0) {
+      crystal.element.remove();
+      crystals.splice(i, 1);
+    }
+  }
+}
+
+// GATE COLLISION
 function checkCollision(gate) {
   const sub = submarine.getBoundingClientRect();
   const gateRect = gate.element.getBoundingClientRect();
@@ -317,7 +442,13 @@ function gameLoop(timestamp) {
     lastGateTime = timestamp;
   }
 
+  if (timestamp - lastCrystalTime > crystalInterval) {
+    createCrystal();
+    lastCrystalTime = timestamp;
+  }
+
   updateGates(deltaTime);
+  updateCrystals(deltaTime);
 
   requestAnimationFrame(gameLoop);
 }
