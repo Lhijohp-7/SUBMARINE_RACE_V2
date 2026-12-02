@@ -129,4 +129,89 @@ h1 span {
     justify-content: space-around;
     font-size: 35px;
     opacity: 0.8;
+}/* PHASE 3 - SUBMARINE DESIGN */
+
+.submarine {
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    width: 180px;
+    height: 90px;
+    transform: translate(-50%, -50%);
+    animation: subFloat 3s ease-in-out infinite;
+    z-index: 5;
+}
+
+.sub-body {
+    position: absolute;
+    width: 140px;
+    height: 65px;
+    top: 10px;
+    left: 20px;
+    background: linear-gradient(135deg, #b8fff7, #20b9c5, #08718e);
+    border-radius: 50%;
+    border: 3px solid #b5fff5;
+    box-shadow: 0 0 25px #35e8e0;
+}
+
+.sub-window {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    top: 15px;
+    left: 50px;
+    border-radius: 50%;
+    background: #082c52;
+    border: 4px solid #d5fff9;
+    box-shadow: 0 0 12px #7ffff5;
+}
+
+.sub-light {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    right: 10px;
+    top: 25px;
+    border-radius: 50%;
+    background: #fff8b0;
+    box-shadow: 0 0 15px #fff8b0;
+}
+
+.sub-tail {
+    position: absolute;
+    left: 0;
+    top: 28px;
+    width: 35px;
+    height: 35px;
+    background: #16a6b5;
+    clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+.sub-fin {
+    position: absolute;
+    top: 0;
+    left: 75px;
+    width: 35px;
+    height: 25px;
+    background: #18aaba;
+    clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+
+.sub-propeller {
+    position: absolute;
+    left: -5px;
+    top: 38px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #d5fff9;
+}
+
+@keyframes subFloat {
+    0%, 100% {
+        margin-top: 0;
+    }
+    50% {
+        margin-top: -15px;
+    }
 }
