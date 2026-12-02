@@ -1,3 +1,4 @@
+
 * {
     margin: 0;
     padding: 0;
@@ -86,6 +87,8 @@ h1 span {
     color: #83f5ed;
 }
 
+/* UNDERWATER BUBBLES */
+
 .bubbles span {
     position: absolute;
     bottom: -60px;
@@ -106,9 +109,17 @@ h1 span {
 .bubbles span:nth-child(8) { left: 5%; animation-delay: 7s; }
 
 @keyframes float {
-    from { transform: translateY(0); opacity: 0; }
-    20% { opacity: 1; }
-    to { transform: translateY(-110vh); opacity: 0; }
+    from {
+        transform: translateY(0);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+    }
+    to {
+        transform: translateY(-110vh);
+        opacity: 0;
+    }
 }
 
 @keyframes glow {
@@ -117,9 +128,17 @@ h1 span {
 }
 
 @keyframes appear {
-    from { opacity: 0; transform: translateY(25px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(25px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
+
+/* OCEAN FLOOR */
 
 .ocean-floor {
     position: absolute;
@@ -129,7 +148,9 @@ h1 span {
     justify-content: space-around;
     font-size: 35px;
     opacity: 0.8;
-}/* PHASE 3 - SUBMARINE DESIGN */
+}
+
+/* PHASE 3 - SUBMARINE DESIGN */
 
 .submarine {
     position: absolute;
@@ -214,4 +235,40 @@ h1 span {
     50% {
         margin-top: -15px;
     }
+}
+
+/* PHASE 4 - FOUR DIRECTION MOBILE CONTROLS */
+
+.mobile-controls {
+    position: absolute;
+    right: 20px;
+    bottom: 25px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 10;
+}
+
+.horizontal-controls {
+    display: flex;
+    gap: 35px;
+}
+
+.mobile-controls button {
+    width: 52px;
+    height: 52px;
+    border: 2px solid #a5fff5;
+    border-radius: 50%;
+    background: rgba(10, 180, 200, 0.75);
+    color: white;
+    font-size: 22px;
+    cursor: pointer;
+    box-shadow: 0 0 15px #24d9dc;
+    touch-action: none;
+}
+
+.mobile-controls button:active {
+    background: #20d9dc;
+    transform: scale(0.9);
 }
