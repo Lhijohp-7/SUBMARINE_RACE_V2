@@ -1,0 +1,132 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+    color: white;
+    background: #020f25;
+}
+
+#game-container {
+    min-height: 100vh;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background:
+        radial-gradient(ellipse at 50% 20%,
+        #126b91 0%, transparent 45%),
+        linear-gradient(180deg,
+        #03152f, #06466b, #087b91, #02152c);
+}
+
+.ocean-glow {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(110deg,
+        transparent 30%,
+        rgba(100, 238, 255, 0.09),
+        transparent 65%);
+    animation: glow 6s ease-in-out infinite alternate;
+}
+
+.welcome {
+    position: relative;
+    z-index: 3;
+    padding: 25px;
+    animation: appear 1.5s ease;
+}
+
+.tagline {
+    color: #83f5ed;
+    letter-spacing: 5px;
+    font-size: 12px;
+    margin-bottom: 25px;
+}
+
+h1 {
+    font-size: clamp(38px, 8vw, 85px);
+    letter-spacing: 5px;
+    font-weight: 900;
+    color: #e9ffff;
+    text-shadow: 0 0 25px #00cfff;
+}
+
+h1 span {
+    color: #48e5dd;
+}
+
+.line {
+    width: 130px;
+    height: 3px;
+    margin: 25px auto;
+    background: #53f3e5;
+    box-shadow: 0 0 15px #53f3e5;
+}
+
+.description {
+    font-size: clamp(16px, 3vw, 22px);
+    line-height: 1.9;
+    letter-spacing: 2px;
+    color: #d2faff;
+}
+
+.status {
+    margin-top: 35px;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: #83f5ed;
+}
+
+.bubbles span {
+    position: absolute;
+    bottom: -60px;
+    width: 12px;
+    height: 12px;
+    border: 1px solid rgba(190, 255, 255, 0.7);
+    border-radius: 50%;
+    animation: float 9s linear infinite;
+}
+
+.bubbles span:nth-child(1) { left: 10%; animation-delay: 0s; }
+.bubbles span:nth-child(2) { left: 25%; animation-delay: 3s; }
+.bubbles span:nth-child(3) { left: 40%; animation-delay: 1s; }
+.bubbles span:nth-child(4) { left: 55%; animation-delay: 5s; }
+.bubbles span:nth-child(5) { left: 70%; animation-delay: 2s; }
+.bubbles span:nth-child(6) { left: 85%; animation-delay: 4s; }
+.bubbles span:nth-child(7) { left: 95%; animation-delay: 6s; }
+.bubbles span:nth-child(8) { left: 5%; animation-delay: 7s; }
+
+@keyframes float {
+    from { transform: translateY(0); opacity: 0; }
+    20% { opacity: 1; }
+    to { transform: translateY(-110vh); opacity: 0; }
+}
+
+@keyframes glow {
+    from { opacity: 0.4; }
+    to { opacity: 1; }
+}
+
+@keyframes appear {
+    from { opacity: 0; transform: translateY(25px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.ocean-floor {
+    position: absolute;
+    bottom: 12px;
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    font-size: 35px;
+    opacity: 0.8;
+}
