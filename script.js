@@ -1,25 +1,55 @@
 // ==========================================
-// SUBMARINE RACE - PHASE 21
-// MISSION & ACHIEVEMENT SYSTEM
+// SUBMARINE RACE - PHASE 22
+// SUBMARINE UPGRADE SYSTEM
 // ==========================================
 
 const gameContainer = document.getElementById("game-container");
 const submarine = document.getElementById("submarine");
 
-let health = 3, oxygen = 100, score = 0, levelScore = 0, level = 1;
-let submarineX = 15, submarineY = 50;
-let gameOver = false, invulnerable = false;
-let shieldActive = false, speedActive = false, speedMultiplier = 1;
+let health = 3;
+let maxHealth = 3;
+let oxygen = 100;
+let maxOxygen = 100;
+let score = 0;
+let levelScore = 0;
+let level = 1;
 
-let gates = [], crystals = [], mines = [], challenges = [], powerUps = [];
+let submarineX = 15;
+let submarineY = 50;
+
+let gameOver = false;
+let invulnerable = false;
+let shieldActive = false;
+let speedActive = false;
+let speedMultiplier = 1;
+
+let healthUpgrade = 0;
+let oxygenUpgrade = 0;
+let movementUpgrade = 0;
+
+let gates = [];
+let crystals = [];
+let mines = [];
+let challenges = [];
+let powerUps = [];
+
 let keys = {};
 let lastTime = 0;
-let gateTimer = 0, crystalTimer = 0, mineTimer = 0;
-let challengeTimer = 0, powerUpTimer = 0, oxygenTimer = 0;
+
+let gateTimer = 0;
+let crystalTimer = 0;
+let mineTimer = 0;
+let challengeTimer = 0;
+let powerUpTimer = 0;
+let oxygenTimer = 0;
+let survivalTimer = 0;
 
 const LEVEL_NAMES = [
-  "Coral Reef", "Sunken Ship", "Dark Abyss",
-  "Volcanic Depths", "Lost Atlantis"
+  "Coral Reef",
+  "Sunken Ship",
+  "Dark Abyss",
+  "Volcanic Depths",
+  "Lost Atlantis"
 ];
 
 // ==========================================
@@ -27,40 +57,99 @@ const LEVEL_NAMES = [
 // ==========================================
 
 const style = document.createElement("style");
+
 style.textContent = `
 #game-hud {
-  position:absolute;top:10px;left:10px;z-index:100;
-  color:white;font-family:Arial;font-weight:bold;
-  text-shadow:0 2px 5px black;line-height:1.6;
+  position:absolute;
+  top:10px;
+  left:10px;
+  z-index:100;
+  color:white;
+  font-family:Arial;
+  font-weight:bold;
+  text-shadow:0 2px 5px black;
+  line-height:1.6;
   pointer-events:none;
 }
 .hud-bar {
-  width:125px;height:9px;background:#263746;
-  border-radius:10px;overflow:hidden;
+  width:125px;
+  height:9px;
+  background:#263746;
+  border-radius:10px;
+  overflow:hidden;
 }
-.hud-fill {height:100%;border-radius:10px;transition:width .2s}
-#health-fill {background:#ff4757;width:100%}
-#oxygen-fill {background:#00d2ff;width:100%}
+.hud-fill {
+  height:100%;
+  border-radius:10px;
+  transition:width .2s;
+}
+#health-fill {background:#ff4757}
+#oxygen-fill {background:#00d2ff}
 #powerup-message {
-  position:absolute;top:18%;left:50%;
-  transform:translateX(-50%);z-index:120;
-  color:white;font:bold 18px Arial;
-  text-shadow:0 2px 8px black;text-align:center;
+  position:absolute;
+  top:18%;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:120;
+  color:white;
+  font:bold 18px Arial;
+  text-shadow:0 2px 8px black;
+  text-align:center;
   pointer-events:none;
 }
 #mission-panel {
-  position:absolute;right:10px;top:10px;z-index:100;
-  background:rgba(0,0,0,.55);color:white;
-  padding:10px;border-radius:10px;
-  font:12px Arial;max-width:155px;
+  position:absolute;
+  right:10px;
+  top:10px;
+  z-index:100;
+  background:rgba(0,0,0,.55);
+  color:white;
+  padding:10px;
+  border-radius:10px;
+  font:12px Arial;
+  max-width:155px;
   pointer-events:none;
 }
-#mission-title {font-weight:bold;color:#ffe66d;margin-bottom:5px}
-#mission-progress {margin-top:5px;color:#7df9ff}
+#mission-title {
+  font-weight:bold;
+  color:#ffe66d;
+  margin-bottom:5px;
+}
+#mission-progress {
+  margin-top:5px;
+  color:#7df9ff;
+}
+#upgrade-panel {
+  position:absolute;
+  right:10px;
+  bottom:12px;
+  z-index:130;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+.upgrade-button {
+  border:1px solid #8be9ff;
+  border-radius:8px;
+  padding:7px 9px;
+  background:rgba(0,25,55,.9);
+  color:white;
+  font-size:11px;
+  font-weight:bold;
+}
+.upgrade-button:disabled {
+  opacity:.45;
+}
 .powerup {
-  position:absolute;width:34px;height:34px;
-  border-radius:50%;display:flex;align-items:center;
-  justify-content:center;font-size:21px;z-index:8;
+  position:absolute;
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:21px;
+  z-index:8;
   animation:powerFloat 1.2s ease-in-out infinite alternate;
 }
 @keyframes powerFloat {
@@ -72,15 +161,20 @@ style.textContent = `
 .power-repair {background:#e84393}
 .power-speed {background:#ff9f1a}
 .collision-effect {
-  position:absolute;width:25px;height:25px;
-  border:3px solid white;border-radius:50%;
-  pointer-events:none;z-index:20;
+  position:absolute;
+  width:25px;
+  height:25px;
+  border:3px solid white;
+  border-radius:50%;
+  pointer-events:none;
+  z-index:20;
   animation:effectPop .45s forwards;
 }
 @keyframes effectPop {
   to {transform:scale(2.5);opacity:0}
 }
 `;
+
 document.head.appendChild(style);
 
 // ==========================================
@@ -88,45 +182,173 @@ document.head.appendChild(style);
 // ==========================================
 
 const hud = document.createElement("div");
+
 hud.id = "game-hud";
+
 hud.innerHTML = `
   <div id="level-text"></div>
   <div>Score: <span id="score-text">0</span></div>
   <div>Health</div>
-  <div class="hud-bar"><div id="health-fill" class="hud-fill"></div></div>
+  <div class="hud-bar">
+    <div id="health-fill" class="hud-fill"></div>
+  </div>
   <div>Oxygen</div>
-  <div class="hud-bar"><div id="oxygen-fill" class="hud-fill"></div></div>
+  <div class="hud-bar">
+    <div id="oxygen-fill" class="hud-fill"></div>
+  </div>
   <div>Crystals: <span id="crystal-text">0</span>/10</div>
 `;
+
 gameContainer.appendChild(hud);
 
 const missionPanel = document.createElement("div");
+
 missionPanel.id = "mission-panel";
+
 missionPanel.innerHTML = `
   <div id="mission-title">MISSION</div>
   <div id="mission-name"></div>
   <div id="mission-progress"></div>
 `;
+
 gameContainer.appendChild(missionPanel);
 
 const message = document.createElement("div");
+
 message.id = "powerup-message";
+
 gameContainer.appendChild(message);
 
 function showMessage(text) {
   message.textContent = text;
+
   clearTimeout(showMessage.timer);
-  showMessage.timer = setTimeout(() => message.textContent = "", 1600);
+
+  showMessage.timer = setTimeout(() => {
+    message.textContent = "";
+  }, 1600);
 }
 
 function updateHUD() {
   document.getElementById("score-text").textContent = score;
+
   document.getElementById("crystal-text").textContent = levelScore;
-  document.getElementById("health-fill").style.width = (health / 3 * 100) + "%";
-  document.getElementById("oxygen-fill").style.width = oxygen + "%";
+
+  document.getElementById("health-fill").style.width =
+    (health / maxHealth * 100) + "%";
+
+  document.getElementById("oxygen-fill").style.width =
+    (oxygen / maxOxygen * 100) + "%";
+
   document.getElementById("level-text").textContent =
-    "LEVEL " + level + " - " + LEVEL_NAMES[level - 1].toUpperCase();
+    "LEVEL " + level + " - " +
+    LEVEL_NAMES[level - 1].toUpperCase();
 }
+
+// ==========================================
+// UPGRADE PANEL
+// ==========================================
+
+const upgradePanel = document.createElement("div");
+
+upgradePanel.id = "upgrade-panel";
+
+upgradePanel.innerHTML = `
+  <button class="upgrade-button" id="upgrade-health">
+    ❤️ Hull +1 (100)
+  </button>
+
+  <button class="upgrade-button" id="upgrade-oxygen">
+    💧 Oxygen +25 (100)
+  </button>
+
+  <button class="upgrade-button" id="upgrade-speed">
+    ⚡ Speed +10% (100)
+  </button>
+`;
+
+gameContainer.appendChild(upgradePanel);
+
+function buyUpgrade(type) {
+  if (score < 100) {
+    showMessage("NOT ENOUGH SCORE!");
+    return;
+  }
+
+  if (type === "health") {
+    if (healthUpgrade >= 2) {
+      showMessage("MAX HEALTH UPGRADE!");
+      return;
+    }
+
+    score -= 100;
+    healthUpgrade++;
+
+    maxHealth++;
+    health = maxHealth;
+
+    showMessage("❤️ HULL UPGRADED!");
+  }
+
+  if (type === "oxygen") {
+    if (oxygenUpgrade >= 2) {
+      showMessage("MAX OXYGEN UPGRADE!");
+      return;
+    }
+
+    score -= 100;
+    oxygenUpgrade++;
+
+    maxOxygen += 25;
+    oxygen = maxOxygen;
+
+    showMessage("💧 OXYGEN UPGRADED!");
+  }
+
+  if (type === "speed") {
+    if (movementUpgrade >= 2) {
+      showMessage("MAX SPEED UPGRADE!");
+      return;
+    }
+
+    score -= 100;
+    movementUpgrade++;
+
+    showMessage("⚡ MOVEMENT UPGRADED!");
+  }
+
+  updateHUD();
+  updateUpgradeButtons();
+}
+
+function updateUpgradeButtons() {
+  document.getElementById("upgrade-health").disabled =
+    score < 100 || healthUpgrade >= 2;
+
+  document.getElementById("upgrade-oxygen").disabled =
+    score < 100 || oxygenUpgrade >= 2;
+
+  document.getElementById("upgrade-speed").disabled =
+    score < 100 || movementUpgrade >= 2;
+
+  document.getElementById("upgrade-health").textContent =
+    healthUpgrade >= 2 ? "❤️ Hull MAX" : "❤️ Hull +1 (100)";
+
+  document.getElementById("upgrade-oxygen").textContent =
+    oxygenUpgrade >= 2 ? "💧 Oxygen MAX" : "💧 Oxygen +25 (100)";
+
+  document.getElementById("upgrade-speed").textContent =
+    movementUpgrade >= 2 ? "⚡ Speed MAX" : "⚡ Speed +10% (100)";
+}
+
+document.getElementById("upgrade-health").onclick =
+  () => buyUpgrade("health");
+
+document.getElementById("upgrade-oxygen").onclick =
+  () => buyUpgrade("oxygen");
+
+document.getElementById("upgrade-speed").onclick =
+  () => buyUpgrade("speed");
 
 // ==========================================
 // MISSION SYSTEM
@@ -135,27 +357,31 @@ function updateHUD() {
 let missionIndex = 0;
 let missionProgress = 0;
 let missionCompleted = false;
-let gatesPassed = 0;
-let crystalsCollected = 0;
-let survivalTime = 0;
 
 const missions = [
-  { name: "Collect 5 crystals", target: 5, type: "crystal", reward: 50 },
-  { name: "Pass 3 gates", target: 3, type: "gate", reward: 60 },
-  { name: "Collect 8 crystals", target: 8, type: "crystal", reward: 80 },
-  { name: "Survive for 30 seconds", target: 30, type: "time", reward: 100 },
-  { name: "Pass 5 gates", target: 5, type: "gate", reward: 120 }
+  {name:"Collect 5 crystals",target:5,type:"crystal",reward:50},
+  {name:"Pass 3 gates",target:3,type:"gate",reward:60},
+  {name:"Collect 8 crystals",target:8,type:"crystal",reward:80},
+  {name:"Survive for 30 seconds",target:30,type:"time",reward:100},
+  {name:"Pass 5 gates",target:5,type:"gate",reward:120}
 ];
 
 function updateMission() {
   const mission = missions[missionIndex];
+
   if (!mission) {
-    document.getElementById("mission-name").textContent = "All missions completed!";
-    document.getElementById("mission-progress").textContent = "🏆 Explorer!";
+    document.getElementById("mission-name").textContent =
+      "All missions completed!";
+
+    document.getElementById("mission-progress").textContent =
+      "🏆 Explorer!";
+
     return;
   }
 
-  document.getElementById("mission-name").textContent = mission.name;
+  document.getElementById("mission-name").textContent =
+    mission.name;
+
   document.getElementById("mission-progress").textContent =
     missionProgress + " / " + mission.target;
 }
@@ -164,21 +390,28 @@ function progressMission(type, amount = 1) {
   if (missionCompleted) return;
 
   const mission = missions[missionIndex];
+
   if (!mission || mission.type !== type) return;
 
   missionProgress += amount;
 
   if (missionProgress >= mission.target) {
     missionCompleted = true;
+
     score += mission.reward;
+
     showMessage("🏆 MISSION COMPLETE! +" + mission.reward);
+
     updateHUD();
 
     setTimeout(() => {
       missionIndex++;
       missionProgress = 0;
       missionCompleted = false;
+
       updateMission();
+      updateUpgradeButtons();
+
       showMessage("NEW MISSION!");
     }, 1200);
   } else {
@@ -191,15 +424,20 @@ function progressMission(type, amount = 1) {
 // ==========================================
 
 const environmentLayer = document.createElement("div");
+
 environmentLayer.style.cssText =
   "position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1";
+
 gameContainer.appendChild(environmentLayer);
 
 function addDecoration(symbol, left, top, size) {
   const item = document.createElement("div");
+
   item.textContent = symbol;
+
   item.style.cssText =
     `position:absolute;left:${left};top:${top};font-size:${size}px;opacity:.7`;
+
   environmentLayer.appendChild(item);
 }
 
@@ -207,11 +445,11 @@ function createEnvironment() {
   environmentLayer.innerHTML = "";
 
   const backgrounds = [
-    ["#ff8c42", "#087e8b"],
-    ["#8b6b4a", "#142c42"],
-    ["#161b4a", "#020617"],
-    ["#ff5722", "#401414"],
-    ["#4b3f91", "#061a40"]
+    ["#ff8c42","#087e8b"],
+    ["#8b6b4a","#142c42"],
+    ["#161b4a","#020617"],
+    ["#ff5722","#401414"],
+    ["#4b3f91","#061a40"]
   ];
 
   gameContainer.style.background =
@@ -219,37 +457,38 @@ function createEnvironment() {
 
   if (level === 1) {
     for (let i = 0; i < 8; i++) {
-      addDecoration("🌿", i * 13 + "%", "85%", 30);
-      addDecoration("🪸", i * 13 + "%", "94%", 28);
+      addDecoration("🌿",i * 13 + "%","85%",30);
+      addDecoration("🪸",i * 13 + "%","94%",28);
     }
-    addDecoration("🐠", "65%", "25%", 30);
-    addDecoration("🐟", "35%", "40%", 25);
+
+    addDecoration("🐠","65%","25%",30);
+    addDecoration("🐟","35%","40%",25);
   }
 
   if (level === 2) {
-    addDecoration("🚢", "65%", "72%", 75);
-    addDecoration("⚓", "80%", "88%", 35);
-    addDecoration("🌿", "15%", "90%", 35);
-    addDecoration("📦", "35%", "85%", 30);
+    addDecoration("🚢","65%","72%",75);
+    addDecoration("⚓","80%","88%",35);
+    addDecoration("🌿","15%","90%",35);
+    addDecoration("📦","35%","85%",30);
   }
 
   if (level === 3) {
-    addDecoration("🪼", "65%", "30%", 40);
-    addDecoration("🦑", "85%", "65%", 40);
-    addDecoration("🪨", "20%", "90%", 35);
+    addDecoration("🪼","65%","30%",40);
+    addDecoration("🦑","85%","65%",40);
+    addDecoration("🪨","20%","90%",35);
   }
 
   if (level === 4) {
-    addDecoration("🌋", "75%", "85%", 65);
-    addDecoration("🔥", "35%", "70%", 35);
-    addDecoration("🪨", "15%", "92%", 35);
+    addDecoration("🌋","75%","85%",65);
+    addDecoration("🔥","35%","70%",35);
+    addDecoration("🪨","15%","92%",35);
   }
 
   if (level === 5) {
-    addDecoration("🏛️", "70%", "78%", 75);
-    addDecoration("🗿", "20%", "85%", 45);
-    addDecoration("💎", "45%", "30%", 30);
-    addDecoration("🏛️", "90%", "90%", 50);
+    addDecoration("🏛️","70%","78%",75);
+    addDecoration("🗿","20%","85%",45);
+    addDecoration("💎","45%","30%",30);
+    addDecoration("🏛️","90%","90%",50);
   }
 }
 
@@ -259,10 +498,14 @@ function createEnvironment() {
 
 function createLayer(id) {
   const layer = document.createElement("div");
+
   layer.id = id;
+
   layer.style.cssText =
     "position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:10";
+
   gameContainer.appendChild(layer);
+
   return layer;
 }
 
@@ -277,13 +520,17 @@ const effectLayer = createLayer("effect-layer");
 // OBJECT HELPERS
 // ==========================================
 
-function createObject(layer, symbol, x, y, size) {
+function createObject(layer,symbol,x,y,size) {
   const element = document.createElement("div");
+
   element.textContent = symbol;
+
   element.style.cssText =
     `position:absolute;font-size:${size}px;left:${x}%;top:${y}%;`;
+
   layer.appendChild(element);
-  return { element, x, y };
+
+  return {element,x,y};
 }
 
 function positionObject(object) {
@@ -296,26 +543,30 @@ function positionObject(object) {
 // ==========================================
 
 const POWER_TYPES = [
-  { type: "shield", symbol: "🛡️", className: "power-shield" },
-  { type: "oxygen", symbol: "💧", className: "power-oxygen" },
-  { type: "repair", symbol: "❤️", className: "power-repair" },
-  { type: "speed", symbol: "⚡", className: "power-speed" }
+  {type:"shield",symbol:"🛡️",className:"power-shield"},
+  {type:"oxygen",symbol:"💧",className:"power-oxygen"},
+  {type:"repair",symbol:"❤️",className:"power-repair"},
+  {type:"speed",symbol:"⚡",className:"power-speed"}
 ];
 
 function createPowerUp() {
   if (powerUps.length >= 2) return;
 
-  const selected = POWER_TYPES[Math.floor(Math.random() * POWER_TYPES.length)];
+  const selected =
+    POWER_TYPES[Math.floor(Math.random() * POWER_TYPES.length)];
+
   const element = document.createElement("div");
+
   element.className = "powerup " + selected.className;
   element.textContent = selected.symbol;
+
   powerUpLayer.appendChild(element);
 
   powerUps.push({
     element,
-    type: selected.type,
-    x: 105,
-    y: 15 + Math.random() * 70
+    type:selected.type,
+    x:105,
+    y:15 + Math.random() * 70
   });
 }
 
@@ -324,48 +575,54 @@ function collectPowerUp(power) {
 
   if (power.type === "shield") {
     shieldActive = true;
+
     showMessage("🛡️ SHIELD ACTIVATED!");
+
     setTimeout(() => {
       shieldActive = false;
       showMessage("SHIELD EXPIRED");
-    }, 6000);
+    },6000);
   }
 
   if (power.type === "oxygen") {
-    oxygen = Math.min(100, oxygen + 35);
-    showMessage("💧 OXYGEN +35!");
+    oxygen = Math.min(maxOxygen,oxygen + 35);
+    showMessage("💧 OXYGEN REFILLED!");
   }
 
   if (power.type === "repair") {
-    health = Math.min(3, health + 1);
-    showMessage("❤️ HEALTH RESTORED!");
+    health = Math.min(maxHealth,health + 1);
+    showMessage("❤️ HULL REPAIRED!");
   }
 
   if (power.type === "speed") {
     speedActive = true;
     speedMultiplier = 1.7;
+
     showMessage("⚡ SPEED BOOST!");
+
     setTimeout(() => {
       speedActive = false;
       speedMultiplier = 1;
       showMessage("SPEED NORMAL");
-    }, 5000);
+    },5000);
   }
 
   score += 15;
+
   updateHUD();
+  updateUpgradeButtons();
 }
 
 // ==========================================
-// CREATE OBSTACLES
+// OBSTACLE CREATION
 // ==========================================
 
 function createGate() {
-  const gap = Math.max(28, 42 - level * 2);
+  const gap = Math.max(28,42 - level * 2);
   const gapY = 20 + Math.random() * (65 - gap / 2);
 
-  const top = createObject(gateLayer, "", 105, 0, 30);
-  const bottom = createObject(gateLayer, "", 105, gapY + gap, 30);
+  const top = createObject(gateLayer,"",105,0,30);
+  const bottom = createObject(gateLayer,"",105,gapY + gap,30);
 
   top.element.style.width = "28px";
   top.element.style.height = gapY + "%";
@@ -375,58 +632,69 @@ function createGate() {
   bottom.element.style.height = (100 - gapY - gap) + "%";
   bottom.element.style.background = "#16a34a";
 
-  gates.push({ top, bottom, x: 105, gapY, gap, passed: false });
+  gates.push({top,bottom,x:105,gapY,gap,passed:false});
 }
 
 function createCrystal() {
   crystals.push(createObject(
-    crystalLayer, "💎", 105, 15 + Math.random() * 70, 25
+    crystalLayer,"💎",105,15 + Math.random() * 70,25
   ));
 }
 
 function createMine() {
-  const mine = createObject(
-    mineLayer, "💣", 105, 15 + Math.random() * 70, 27
-  );
-  mines.push(mine);
+  mines.push(createObject(
+    mineLayer,"💣",105,15 + Math.random() * 70,27
+  ));
 }
 
 function createChallenge() {
-  const symbols = ["🌿", "🪵", "🔮", "🔥", "⚡"];
+  const symbols = ["🌿","🪵","🔮","🔥","⚡"];
+
   challenges.push(createObject(
-    challengeLayer, symbols[level - 1],
-    105, 15 + Math.random() * 70, 32
+    challengeLayer,
+    symbols[level - 1],
+    105,
+    15 + Math.random() * 70,
+    32
   ));
 }
 
 // ==========================================
-// COLLISION AND DAMAGE
+// COLLISION
 // ==========================================
 
-function isColliding(a, b) {
+function isColliding(a,b) {
   const A = a.getBoundingClientRect();
   const B = b.getBoundingClientRect();
 
   return !(
-    A.right < B.left || A.left > B.right ||
-    A.bottom < B.top || A.top > B.bottom
+    A.right < B.left ||
+    A.left > B.right ||
+    A.bottom < B.top ||
+    A.top > B.bottom
   );
 }
 
-function createEffect(x, y) {
+function createEffect(x,y) {
   const effect = document.createElement("div");
+
   effect.className = "collision-effect";
   effect.style.left = x + "%";
   effect.style.top = y + "%";
+
   effectLayer.appendChild(effect);
-  setTimeout(() => effect.remove(), 500);
+
+  setTimeout(() => effect.remove(),500);
 }
 
 function damagePlayer() {
   if (shieldActive) {
     shieldActive = false;
+
     showMessage("🛡️ SHIELD BLOCKED DAMAGE!");
-    createEffect(submarineX, submarineY);
+
+    createEffect(submarineX,submarineY);
+
     return;
   }
 
@@ -434,14 +702,17 @@ function damagePlayer() {
 
   health--;
   invulnerable = true;
-  createEffect(submarineX, submarineY);
+
+  createEffect(submarineX,submarineY);
+
   updateHUD();
+
   submarine.style.opacity = ".4";
 
   setTimeout(() => {
     invulnerable = false;
     submarine.style.opacity = "1";
-  }, 1200);
+  },1200);
 
   if (health <= 0) endGame();
 }
@@ -463,7 +734,8 @@ function nextLevel() {
     g.top.element.remove();
     g.bottom.element.remove();
   });
-  [crystals, mines, challenges, powerUps].forEach(array => {
+
+  [crystals,mines,challenges,powerUps].forEach(array => {
     array.forEach(item => item.element.remove());
   });
 
@@ -480,7 +752,9 @@ function nextLevel() {
   powerUpLayer.innerHTML = "";
 
   createEnvironment();
+
   showMessage("LEVEL " + level + " - " + LEVEL_NAMES[level - 1]);
+
   updateHUD();
 }
 
@@ -490,15 +764,23 @@ function nextLevel() {
 
 function endGame(won = false) {
   if (gameOver) return;
+
   gameOver = true;
 
   const screen = document.createElement("div");
+
   screen.style.cssText = `
-    position:absolute;inset:0;z-index:200;
+    position:absolute;
+    inset:0;
+    z-index:200;
     background:rgba(0,0,0,.85);
-    display:flex;flex-direction:column;
-    align-items:center;justify-content:center;
-    color:white;font-family:Arial;text-align:center;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    color:white;
+    font-family:Arial;
+    text-align:center;
   `;
 
   screen.innerHTML = `
@@ -513,54 +795,58 @@ function endGame(won = false) {
   `;
 
   gameContainer.appendChild(screen);
-  document.getElementById("restart-game").onclick = () => location.reload();
+
+  document.getElementById("restart-game").onclick =
+    () => location.reload();
 }
 
 // ==========================================
 // CONTROLS
 // ==========================================
 
-document.addEventListener("keydown", event => {
+document.addEventListener("keydown",event => {
   keys[event.code] = true;
 });
 
-document.addEventListener("keyup", event => {
+document.addEventListener("keyup",event => {
   keys[event.code] = false;
 });
 
-function setupTouch(id, code) {
+function setupTouch(id,code) {
   const button = document.getElementById(id);
+
   if (!button) return;
 
-  button.addEventListener("pointerdown", event => {
+  button.addEventListener("pointerdown",event => {
     event.preventDefault();
     keys[code] = true;
   });
 
-  ["pointerup", "pointerleave", "pointercancel"].forEach(type => {
-    button.addEventListener(type, () => keys[code] = false);
+  ["pointerup","pointerleave","pointercancel"].forEach(type => {
+    button.addEventListener(type,() => keys[code] = false);
   });
 }
 
-setupTouch("up", "ArrowUp");
-setupTouch("down", "ArrowDown");
-setupTouch("left", "ArrowLeft");
-setupTouch("right", "ArrowRight");
+setupTouch("up","ArrowUp");
+setupTouch("down","ArrowDown");
+setupTouch("left","ArrowLeft");
+setupTouch("right","ArrowRight");
 
 // ==========================================
 // PLAYER MOVEMENT
 // ==========================================
 
 function movePlayer(delta) {
-  const movement = .035 * delta * speedMultiplier;
+  const movement =
+    .035 * delta * speedMultiplier * (1 + movementUpgrade * .1);
 
   if (keys.ArrowUp || keys.KeyW) submarineY -= movement;
   if (keys.ArrowDown || keys.KeyS) submarineY += movement;
   if (keys.ArrowLeft || keys.KeyA) submarineX -= movement;
   if (keys.ArrowRight || keys.KeyD) submarineX += movement;
 
-  submarineX = Math.max(2, Math.min(85, submarineX));
-  submarineY = Math.max(5, Math.min(88, submarineY));
+  submarineX = Math.max(2,Math.min(85,submarineX));
+  submarineY = Math.max(5,Math.min(88,submarineY));
 
   submarine.style.left = submarineX + "%";
   submarine.style.top = submarineY + "%";
@@ -575,110 +861,127 @@ function updateObjects(delta) {
 
   for (let i = gates.length - 1; i >= 0; i--) {
     const gate = gates[i];
+
     gate.x -= speed;
 
     gate.top.element.style.left = gate.x + "%";
     gate.bottom.element.style.left = gate.x + "%";
 
-    if (!gate.passed && gate.x < submarineX + 5 && gate.x > submarineX - 5) {
+    if (!gate.passed &&
+        gate.x < submarineX + 5 &&
+        gate.x > submarineX - 5) {
+
       gate.passed = true;
 
-      const safe = submarineY > gate.gapY + 2 &&
+      const safe =
+        submarineY > gate.gapY + 2 &&
         submarineY < gate.gapY + gate.gap - 5;
 
-      if (!safe) damagePlayer();
-      else {
+      if (!safe) {
+        damagePlayer();
+      } else {
         score += 10;
-        gatesPassed++;
         progressMission("gate");
         updateHUD();
+        updateUpgradeButtons();
       }
     }
 
     if (gate.x < -10) {
       gate.top.element.remove();
       gate.bottom.element.remove();
-      gates.splice(i, 1);
+      gates.splice(i,1);
     }
   }
 
   for (let i = crystals.length - 1; i >= 0; i--) {
     const crystal = crystals[i];
+
     crystal.x -= speed;
     positionObject(crystal);
 
-    if (isColliding(submarine, crystal.element)) {
+    if (isColliding(submarine,crystal.element)) {
       score += 10;
       levelScore++;
-      crystalsCollected++;
+
       progressMission("crystal");
+
       crystal.element.remove();
-      crystals.splice(i, 1);
+      crystals.splice(i,1);
+
       updateHUD();
+      updateUpgradeButtons();
 
       if (levelScore >= 10) nextLevel();
+
       continue;
     }
 
     if (crystal.x < -10) {
       crystal.element.remove();
-      crystals.splice(i, 1);
+      crystals.splice(i,1);
     }
   }
 
   for (let i = mines.length - 1; i >= 0; i--) {
     const mine = mines[i];
+
     mine.x -= speed;
     mine.y += Math.sin(Date.now() / 300 + i) * .08;
+
     positionObject(mine);
 
-    if (isColliding(submarine, mine.element)) {
+    if (isColliding(submarine,mine.element)) {
       damagePlayer();
       mine.element.remove();
-      mines.splice(i, 1);
+      mines.splice(i,1);
       continue;
     }
 
     if (mine.x < -10) {
       mine.element.remove();
-      mines.splice(i, 1);
+      mines.splice(i,1);
     }
   }
 
   for (let i = challenges.length - 1; i >= 0; i--) {
     const challenge = challenges[i];
+
     challenge.x -= speed * 1.1;
     challenge.y += Math.sin(Date.now() / 400 + i) * .07;
+
     positionObject(challenge);
 
-    if (isColliding(submarine, challenge.element)) {
+    if (isColliding(submarine,challenge.element)) {
       damagePlayer();
       challenge.element.remove();
-      challenges.splice(i, 1);
+      challenges.splice(i,1);
       continue;
     }
 
     if (challenge.x < -10) {
       challenge.element.remove();
-      challenges.splice(i, 1);
+      challenges.splice(i,1);
     }
   }
 
   for (let i = powerUps.length - 1; i >= 0; i--) {
     const power = powerUps[i];
+
     power.x -= speed * .8;
     power.y += Math.sin(Date.now() / 350 + i) * .05;
+
     positionObject(power);
 
-    if (isColliding(submarine, power.element)) {
+    if (isColliding(submarine,power.element)) {
       collectPowerUp(power);
-      powerUps.splice(i, 1);
+      powerUps.splice(i,1);
       continue;
     }
 
     if (power.x < -10) {
       power.element.remove();
-      powerUps.splice(i, 1);
+      powerUps.splice(i,1);
     }
   }
 }
@@ -691,7 +994,9 @@ function gameLoop(timestamp) {
   if (gameOver) return;
 
   if (!lastTime) lastTime = timestamp;
-  const delta = Math.min(timestamp - lastTime, 40);
+
+  const delta = Math.min(timestamp - lastTime,40);
+
   lastTime = timestamp;
 
   movePlayer(delta);
@@ -702,9 +1007,9 @@ function gameLoop(timestamp) {
   challengeTimer += delta;
   powerUpTimer += delta;
   oxygenTimer += delta;
-  survivalTime += delta;
+  survivalTimer += delta;
 
-  if (gateTimer > Math.max(1800, 3000 - level * 200)) {
+  if (gateTimer > Math.max(1800,3000 - level * 200)) {
     createGate();
     gateTimer = 0;
   }
@@ -714,7 +1019,7 @@ function gameLoop(timestamp) {
     crystalTimer = 0;
   }
 
-  if (mineTimer > Math.max(3500, 5000 - level * 250)) {
+  if (mineTimer > Math.max(3500,5000 - level * 250)) {
     createMine();
     mineTimer = 0;
   }
@@ -730,8 +1035,9 @@ function gameLoop(timestamp) {
   }
 
   if (oxygenTimer > 1000) {
-    oxygen = Math.max(0, oxygen - 1.5);
+    oxygen = Math.max(0,oxygen - 1.5);
     oxygenTimer = 0;
+
     updateHUD();
 
     if (oxygen <= 0) {
@@ -740,20 +1046,23 @@ function gameLoop(timestamp) {
     }
   }
 
-  if (survivalTime >= 1000) {
-    progressMission("time", 1);
-    survivalTime = 0;
+  if (survivalTimer >= 1000) {
+    progressMission("time");
+    survivalTimer = 0;
   }
 
   updateObjects(delta);
+
   requestAnimationFrame(gameLoop);
 }
 
 // ==========================================
-// START
+// START GAME
 // ==========================================
 
 createEnvironment();
 updateHUD();
 updateMission();
+updateUpgradeButtons();
+
 requestAnimationFrame(gameLoop);
