@@ -1290,6 +1290,112 @@ endGame = function(won = false) {
     resultHeading.parentElement.appendChild(record);
   }
 };
+// ==========================================
+// PHASE 28 - ACHIEVEMENT & TROPHY SYSTEM
+// ==========================================
+
+let achievementStats = {
+  crystals: 0,
+  gates: 0,
+  treasures: 0,
+  combos: 0
+};
+
+let unlockedAchievements = JSON.parse(
+  localStorage.getItem("submarineAchievements") || "[]"
+);
+
+const achievements = [
+  {id:"first-crystal",name:"💎 First Crystal",desc:"Collect your first crystal",check:s=>s.crystals>=1},
+  {id:"crystal-master",name:"💎 Crystal Master",desc:"Collect 10 crystals",check:s=>s.crystals>=10},
+  {id:"gate-runner",name:"🚪 Gate Runner",desc:"Pass 5 gates",check:s=>s.gates>=5},
+  {id:"treasure-hunter",name:"💰 Treasure Hunter",desc:"Find 3 treasures",check:s=>s.treasures>=3},
+  {id:"combo-king",name:"🔥 Combo Master",desc:"Reach a 10 crystal combo",check:s=>s.combos>=10}
+];
+
+const achievementPanel = document.createElement("div");
+achievementPanel.id = "achievement-panel";
+achievementPanel.style.cssText = `
+  position:absolute;right:10px;top:175px;z-index:120;
+  background:rgba(0,0,0,.7);color:white;padding:9px;
+  border-radius:9px;font:11px Arial;max-width:155px;
+`;
+achievementPanel.innerHTML = `
+  <strong>🏆 ACHIEVEMENTS</strong>
+  <div id="achievement-list"></div>
+`;
+gameContainer.appendChild(achievementPanel);
+
+function renderAchievements() {
+  const list = document.getElementById("achievement-list");
+
+  list.innerHTML = achievements.map(a => `
+    <div style="margin-top:7px;opacity:${
+      unlockedAchievements.includes(a.id) ? "1" : ".45"
+    }">
+      ${unlockedAchievements.includes(a.id) ? "✓" : "🔒"}
+      ${a.name}
+    </div>
+  `).join("");
+}
+
+function checkAchievements() {
+  achievements.forEach(achievement => {
+    if (
+      !unlockedAchievements.includes(achievement.id) &&
+      achievement.check(achievementStats)
+    ) {
+      unlockedAchievements.push(achievement.id);
+
+      localStorage.setItem(
+        "submarineAchievements",
+        JSON.stringify(unlockedAchievements)
+      );
+
+      score += 25;
+      showMessage("🏆 ACHIEVEMENT UNLOCKED! +25");
+      updateHUD();
+      updateUpgradeButtons();
+      renderAchievements();
+    }
+  });
+}
+
+// Track crystal collections
+const phase28AddCombo = addCombo;
+addCombo = function() {
+  achievementStats.crystals++;
+  achievementStats.combos = Math.max(
+    achievementStats.combos,
+    combo + 1
+  );
+
+  phase28AddCombo();
+  checkAchievements();
+};
+
+// Track successful gates
+const phase28ProgressMission = progressMission;
+progressMission = function(type, amount = 1) {
+  if (type === "gate") {
+    achievementStats.gates += amount;
+  }
+
+  phase28ProgressMission(type, amount);
+  checkAchievements();
+};
+
+// Track treasures
+const phase28CollectTreasure = collectTreasure;
+collectTreasure = function(treasure, index) {
+  phase28CollectTreasure(treasure, index);
+  achievementStats.treasures++;
+  checkAchievements();
+};
+
+renderAchievements();
+
+console.log("Phase 28: Achievement System Activated!");
 
 // Initial display
 updateBestScore();
