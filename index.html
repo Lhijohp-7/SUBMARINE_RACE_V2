@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,96 +8,80 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="game-shell">
-    <header class="topbar">
-      <div>
-        <h1>🌊 SUBMARINE RACE</h1>
-        <p>Explore the deep. Collect treasures. Become the Ocean Master.</p>
-      </div>
-      <div class="top-actions">
-        <button id="soundBtn">🔊 Sound</button>
-        <button id="pauseBtn">⏸ Pause</button>
-      </div>
+  <main class="game">
+    <header class="heading">
+      <h1>🌊 SUBMARINE RACE 🌊</h1>
+      <p>Five worlds. One legendary underwater mission.</p>
     </header>
 
-    <section class="game-area" id="gameArea">
+    <section class="hud">
+      <div class="stat"><span>LEVEL</span><strong id="level">1</strong></div>
+      <div class="stat"><span>⭐ SCORE</span><strong id="score">0</strong></div>
+      <div class="stat"><span>⏱ TIME LEFT</span><strong id="time">90</strong></div>
+      <div class="stat"><span>💚 ENERGY</span><strong id="energy">100</strong></div>
+      <div class="stat"><span>🚪 GATES</span><strong id="gates">0/3</strong></div>
+      <div class="stat"><span>🟡 SWITCHES</span><strong id="switches">0/1</strong></div>
+    </section>
+
+    <section class="game-frame">
       <canvas id="gameCanvas"></canvas>
 
-      <div class="hud">
-        <div class="hud-card">
-          <span id="levelName">LEVEL 1 · CORAL REEF</span>
-          <strong>⭐ <span id="score">0</span></strong>
-          <small>Best: <span id="bestScore">0</span></small>
-        </div>
-
-        <div class="hud-card bars">
-          <div>❤️ Health <span id="healthText">3/3</span></div>
-          <div class="bar"><div id="healthBar" class="health-fill"></div></div>
-          <div>💧 Oxygen <span id="oxygenText">100%</span></div>
-          <div class="bar"><div id="oxygenBar" class="oxygen-fill"></div></div>
-        </div>
-
-        <div class="hud-card">
-          <div>💎 Crystals: <strong id="crystals">0</strong>/10</div>
-          <div>💰 Treasures: <strong id="treasures">0</strong></div>
-          <div>🔥 Combo: <strong id="combo">0</strong></div>
-          <div>✨ Multiplier: <strong id="multiplier">x1</strong></div>
+      <div class="overlay" id="startOverlay">
+        <div class="panel">
+          <h2>DEEP SEA MISSION</h2>
+          <p>Activate every glowing switch, pass through every gate and dodge the dangerous mines.</p>
+          <p class="small">Use WASD / arrow keys or the touch controls.</p>
+          <button id="startBtn">START MISSION</button>
         </div>
       </div>
 
-      <div id="message" class="message"></div>
-
-      <div id="startScreen" class="screen">
-        <div class="screen-card">
-          <div class="big-icon">🚤</div>
-          <h2>DEEP SEA ADVENTURE</h2>
-          <p>Explore five underwater worlds, collect crystals and avoid danger!</p>
-          <button id="startBtn" class="primary-btn">START ADVENTURE</button>
-          <p class="hint">Move with WASD or arrow keys. Touch controls are available below.</p>
+      <div class="overlay hidden" id="pauseOverlay">
+        <div class="panel">
+          <h2>MISSION PAUSED</h2>
+          <p>Take a breath, captain. Your mission is waiting.</p>
+          <button id="resumeBtn">RESUME</button>
         </div>
       </div>
 
-      <div id="pauseScreen" class="screen hidden">
-        <div class="screen-card">
-          <div class="big-icon">⏸️</div>
-          <h2>GAME PAUSED</h2>
-          <button id="resumeBtn" class="primary-btn">RESUME</button>
-          <button id="pauseRestartBtn" class="secondary-btn">RESTART</button>
+      <div class="overlay hidden" id="levelOverlay">
+        <div class="panel">
+          <h2 id="levelTitle">LEVEL COMPLETED!</h2>
+          <p id="levelMessage"></p>
+          <button id="nextLevelBtn">NEXT LEVEL</button>
         </div>
       </div>
 
-      <div id="endScreen" class="screen hidden">
-        <div class="screen-card">
-          <div class="big-icon" id="endIcon">🏆</div>
-          <h2 id="endTitle">ADVENTURE COMPLETE!</h2>
-          <p id="endDescription"></p>
-          <div class="result-stats">
-            <div>⭐ Score <strong id="finalScore">0</strong></div>
-            <div>💎 Crystals <strong id="finalCrystals">0</strong></div>
-            <div>💰 Treasures <strong id="finalTreasures">0</strong></div>
-            <div>🔥 Best combo <strong id="finalCombo">0</strong></div>
-          </div>
-          <button id="playAgainBtn" class="primary-btn">PLAY AGAIN</button>
+      <div class="overlay hidden" id="endOverlay">
+        <div class="panel">
+          <h2 id="endTitle">MISSION FAILED!</h2>
+          <p id="endMessage"></p>
+          <button id="restartBtn">PLAY AGAIN</button>
         </div>
       </div>
     </section>
 
-    <section class="bottom-panel">
-      <div class="mission">
-        <strong>🎯 CURRENT MISSION</strong>
-        <span id="missionText">Collect 5 crystals</span>
-        <div class="mission-track"><div id="missionBar"></div></div>
-      </div>
+    <h3 id="missionText">Level 1: Activate the switch and pass the gates!</h3>
 
-      <div class="touch-controls">
-        <button data-key="ArrowUp" class="up">▲</button>
-        <button data-key="ArrowLeft" class="left">◀</button>
-        <button data-key="ArrowDown" class="down">▼</button>
-        <button data-key="ArrowRight" class="right">▶</button>
-      </div>
-    </section>
+    <div class="actions">
+      <button id="restartGameBtn">↻ Restart</button>
+      <button id="pauseBtn">Ⅱ Pause</button>
+    </div>
 
-    <footer>🌊 Submarine Race · Five worlds · One legendary adventure</footer>
+    <p class="help">
+      Laptop: Arrow Keys or WASD<br>
+      Phone: Use the touch arrows below<br>
+      Avoid mines and coral. Pass through the gate openings!
+    </p>
+
+    <div class="touch-area">
+      <p>🎮 TOUCH TO MOVE</p>
+      <button class="touch up" data-key="arrowup">▲</button>
+      <div class="touch-row">
+        <button class="touch" data-key="arrowleft">◀</button>
+        <button class="touch" data-key="arrowdown">▼</button>
+        <button class="touch" data-key="arrowright">▶</button>
+      </div>
+    </div>
   </main>
 
   <script src="script.js"></script>
