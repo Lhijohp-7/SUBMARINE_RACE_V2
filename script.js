@@ -1,6 +1,7 @@
+
 // ==========================================
-// SUBMARINE RACE - PHASE 23
-// SUBMARINE CUSTOMIZATION SYSTEM
+// SUBMARINE RACE - PHASE 24
+// PAUSE & RESUME SYSTEM
 // ==========================================
 
 const gameContainer = document.getElementById("game-container");
@@ -11,7 +12,7 @@ let oxygen = 100, maxOxygen = 100;
 let score = 0, levelScore = 0, level = 1;
 
 let submarineX = 15, submarineY = 50;
-let gameOver = false, invulnerable = false;
+let gameOver = false, paused = false, invulnerable = false;
 let shieldActive = false, speedActive = false;
 let speedMultiplier = 1;
 
@@ -24,6 +25,7 @@ let lastTime = 0;
 let gateTimer = 0, crystalTimer = 0, mineTimer = 0;
 let challengeTimer = 0, powerUpTimer = 0, oxygenTimer = 0;
 let survivalTimer = 0;
+let trailTimer = 0;
 
 const LEVEL_NAMES = [
   "Coral Reef", "Sunken Ship", "Dark Abyss",
@@ -121,7 +123,30 @@ style.textContent = `
 @keyframes trailFade {
   to {opacity:0;transform:scale(.2)}
 }
+#pause-button {
+  position:absolute;top:12px;right:175px;z-index:160;
+  padding:8px 13px;border:1px solid white;
+  border-radius:8px;background:#073b5c;
+  color:white;font-weight:bold;font-size:13px;
+}
+#pause-overlay {
+  position:absolute;inset:0;z-index:190;
+  background:rgba(0,0,0,.78);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  color:white;font-family:Arial;text-align:center;
+}
+.pause-action {
+  padding:12px 25px;margin:7px;
+  min-width:150px;border:0;border-radius:9px;
+  background:#00bcd4;color:white;
+  font-size:16px;font-weight:bold;
+}
 `;
+
+// Remove previous injected style if script is re-run
+document.getElementById("phase-style")?.remove();
+style.id = "phase-style";
 document.head.appendChild(style);
 
 // ==========================================
@@ -157,7 +182,9 @@ gameContainer.appendChild(message);
 function showMessage(text) {
   message.textContent = text;
   clearTimeout(showMessage.timer);
-  showMessage.timer = setTimeout(() => message.textContent = "", 1600);
+  showMessage.timer = setTimeout(() => {
+    if (!paused) message.textContent = "";
+  }, 1600);
 }
 
 function updateHUD() {
@@ -170,6 +197,59 @@ function updateHUD() {
   document.getElementById("level-text").textContent =
     "LEVEL " + level + " - " + LEVEL_NAMES[level - 1].toUpperCase();
 }
+
+// ==========================================
+// PAUSE & RESUME SYSTEM
+// ==========================================
+
+const pauseButton = document.createElement("button");
+pauseButton.id = "pause-button";
+pauseButton.textContent = "⏸ PAUSE";
+gameContainer.appendChild(pauseButton);
+
+const pauseOverlay = document.createElement("div");
+pauseOverlay.id = "pause-overlay";
+pauseOverlay.style.display = "none";
+pauseOverlay.innerHTML = `
+  <h1>⏸ GAME PAUSED</h1>
+  <p>Your underwater adventure is on hold.</p>
+  <button class="pause-action" id="resume-game">▶ RESUME</button>
+  <button class="pause-action" id="restart-paused-game">↻ RESTART</button>
+`;
+gameContainer.appendChild(pauseOverlay);
+
+function pauseGame() {
+  if (gameOver || paused) return;
+
+  paused = true;
+  keys = {};
+  pauseOverlay.style.display = "flex";
+  pauseButton.textContent = "▶ RESUME";
+}
+
+function resumeGame() {
+  if (gameOver || !paused) return;
+
+  paused = false;
+  pauseOverlay.style.display = "none";
+  pauseButton.textContent = "⏸ PAUSE";
+
+  // Reset frame time so paused time is not counted
+  lastTime = 0;
+}
+
+function togglePause() {
+  if (paused) resumeGame();
+  else pauseGame();
+}
+
+pauseButton.onclick = togglePause;
+
+document.getElementById("resume-game").onclick = resumeGame;
+
+document.getElementById("restart-paused-game").onclick = () => {
+  location.reload();
+};
 
 // ==========================================
 // CUSTOMIZATION SYSTEM
@@ -194,19 +274,14 @@ gameContainer.appendChild(skinPanel);
 function applySkin(index) {
   const skin = skins[index];
 
-  submarine.style.filter =
-    `drop-shadow(0 0 9px ${skin.glow})`;
-
+  submarine.style.filter = `drop-shadow(0 0 9px ${skin.glow})`;
   submarine.style.borderColor = skin.color;
-
   submarine.style.setProperty("--submarine-color", skin.color);
-
   submarine.style.outline = `2px solid ${skin.color}`;
   submarine.style.outlineOffset = "2px";
 
   selectedSkin = index;
   renderSkins();
-
   showMessage("🚤 " + skin.name + " SELECTED!");
 }
 
@@ -218,9 +293,7 @@ function renderSkins() {
     const button = document.createElement("button");
     button.className = "skin-button";
 
-    if (selectedSkin === index) {
-      button.classList.add("selected");
-    }
+    if (selectedSkin === index) button.classList.add("selected");
 
     const unlocked = unlockedSkins.includes(index);
 
@@ -229,6 +302,8 @@ function renderSkins() {
       : skin.name + " - " + skin.price + " pts";
 
     button.onclick = () => {
+      if (paused || gameOver) return;
+
       if (unlocked) {
         applySkin(index);
         return;
@@ -254,23 +329,19 @@ function renderSkins() {
 // SUBMARINE TRAIL
 // ==========================================
 
-let trailTimer = 0;
-
 function createTrail(delta) {
   trailTimer += delta;
-
   if (trailTimer < 100) return;
+
   trailTimer = 0;
 
   const trail = document.createElement("div");
   trail.className = "custom-trail";
-
   trail.style.left = (submarineX - 1) + "%";
   trail.style.top = (submarineY + 2) + "%";
   trail.style.background = skins[selectedSkin].glow;
 
   gameContainer.appendChild(trail);
-
   setTimeout(() => trail.remove(), 700);
 }
 
@@ -288,6 +359,8 @@ upgradePanel.innerHTML = `
 gameContainer.appendChild(upgradePanel);
 
 function buyUpgrade(type) {
+  if (paused || gameOver) return;
+
   if (score < 100) {
     showMessage("NOT ENOUGH SCORE!");
     return;
@@ -391,6 +464,8 @@ function progressMission(type, amount = 1) {
     updateHUD();
 
     setTimeout(() => {
+      if (gameOver) return;
+
       missionIndex++;
       missionProgress = 0;
       missionCompleted = false;
@@ -542,7 +617,7 @@ function collectPowerUp(power) {
     showMessage("🛡️ SHIELD ACTIVATED!");
     setTimeout(() => {
       shieldActive = false;
-      showMessage("SHIELD EXPIRED");
+      if (!gameOver) showMessage("SHIELD EXPIRED");
     },6000);
   }
 
@@ -563,7 +638,7 @@ function collectPowerUp(power) {
     setTimeout(() => {
       speedActive = false;
       speedMultiplier = 1;
-      showMessage("SPEED NORMAL");
+      if (!gameOver) showMessage("SPEED NORMAL");
     },5000);
   }
 
@@ -707,7 +782,11 @@ function nextLevel() {
 
 function endGame(won = false) {
   if (gameOver) return;
+
   gameOver = true;
+  paused = false;
+  pauseOverlay.style.display = "none";
+  pauseButton.style.display = "none";
 
   const screen = document.createElement("div");
 
@@ -739,6 +818,13 @@ function endGame(won = false) {
 // ==========================================
 
 document.addEventListener("keydown",event => {
+  if (event.code === "KeyP" || event.code === "Escape") {
+    event.preventDefault();
+    if (!event.repeat) togglePause();
+    return;
+  }
+
+  if (paused || gameOver) return;
   keys[event.code] = true;
 });
 
@@ -751,6 +837,7 @@ function setupTouch(id,code) {
   if (!button) return;
 
   button.addEventListener("pointerdown",event => {
+    if (paused || gameOver) return;
     event.preventDefault();
     keys[code] = true;
   });
@@ -911,6 +998,14 @@ function updateObjects(delta) {
 
 function gameLoop(timestamp) {
   if (gameOver) return;
+
+  // Keep the animation loop alive while paused,
+  // but do not update movement, oxygen, or objects.
+  if (paused) {
+    lastTime = 0;
+    requestAnimationFrame(gameLoop);
+    return;
+  }
 
   if (!lastTime) lastTime = timestamp;
   const delta = Math.min(timestamp - lastTime,40);
