@@ -1,7 +1,7 @@
 
 // ==========================================
-// SUBMARINE RACE - PHASE 25
-// UNDERWATER TREASURE & BONUS REWARDS
+// SUBMARINE RACE - PHASE 26
+// CRYSTAL COMBO & SCORE MULTIPLIER
 // ==========================================
 
 const gameContainer = document.getElementById("game-container");
@@ -27,6 +27,13 @@ let gateTimer = 0, crystalTimer = 0, mineTimer = 0;
 let challengeTimer = 0, powerUpTimer = 0, oxygenTimer = 0;
 let treasureTimer = 0, survivalTimer = 0, trailTimer = 0;
 
+// Phase 26 combo system
+let combo = 0;
+let comboMultiplier = 1;
+let comboTimer = 0;
+let comboBest = 0;
+let totalTreasures = 0;
+
 const LEVEL_NAMES = [
   "Coral Reef", "Sunken Ship", "Dark Abyss",
   "Volcanic Depths", "Lost Atlantis"
@@ -37,7 +44,6 @@ const LEVEL_NAMES = [
 // ==========================================
 
 const style = document.createElement("style");
-
 style.textContent = `
 #game-hud {
   position:absolute;top:10px;left:10px;z-index:100;
@@ -117,6 +123,23 @@ style.textContent = `
   from {transform:translateY(-6px) rotate(-5deg)}
   to {transform:translateY(6px) rotate(5deg)}
 }
+#combo-panel {
+  position:absolute;top:125px;left:10px;z-index:110;
+  color:#fff;font:bold 15px Arial;
+  text-shadow:0 2px 6px black;
+  background:rgba(0,0,0,.5);
+  border:1px solid #ffe66d;border-radius:9px;
+  padding:7px 10px;pointer-events:none;
+}
+#combo-value {color:#ffe66d;font-size:19px}
+.combo-pop {
+  position:absolute;z-index:180;color:#ffe66d;
+  font:bold 22px Arial;text-shadow:0 2px 8px black;
+  pointer-events:none;animation:comboPop .9s forwards;
+}
+@keyframes comboPop {
+  to {transform:translateY(-45px) scale(1.4);opacity:0}
+}
 .collision-effect {
   position:absolute;width:25px;height:25px;
   border:3px solid white;border-radius:50%;
@@ -124,8 +147,7 @@ style.textContent = `
   animation:effectPop .45s forwards;
 }
 .treasure-effect {
-  border-color:#ffe66d;
-  box-shadow:0 0 15px gold;
+  border-color:#ffe66d;box-shadow:0 0 15px gold;
 }
 @keyframes effectPop {
   to {transform:scale(2.5);opacity:0}
@@ -158,7 +180,6 @@ style.textContent = `
   font-size:16px;font-weight:bold;
 }
 `;
-
 document.getElementById("phase-style")?.remove();
 style.id = "phase-style";
 document.head.appendChild(style);
@@ -181,6 +202,20 @@ hud.innerHTML = `
 `;
 gameContainer.appendChild(hud);
 
+const comboPanel = document.createElement("div");
+comboPanel.id = "combo-panel";
+comboPanel.innerHTML = `
+  🔥 COMBO: <span id="combo-value">0</span>
+  <div id="combo-multiplier">Multiplier: x1</div>
+`;
+gameContainer.appendChild(comboPanel);
+
+function updateComboHUD() {
+  document.getElementById("combo-value").textContent = combo;
+  document.getElementById("combo-multiplier").textContent =
+    "Multiplier: x" + comboMultiplier;
+}
+
 let treasureCount = 0;
 
 const missionPanel = document.createElement("div");
@@ -201,7 +236,7 @@ function showMessage(text) {
   clearTimeout(showMessage.timer);
   showMessage.timer = setTimeout(() => {
     if (!paused) message.textContent = "";
-  }, 1600);
+  },1600);
 }
 
 function updateHUD() {
@@ -211,7 +246,6 @@ function updateHUD() {
 
   document.getElementById("health-fill").style.width =
     (health / maxHealth * 100) + "%";
-
   document.getElementById("oxygen-fill").style.width =
     (oxygen / maxOxygen * 100) + "%";
 
@@ -220,7 +254,55 @@ function updateHUD() {
 }
 
 // ==========================================
-// PAUSE & RESUME SYSTEM
+// PHASE 26 - COMBO SYSTEM
+// ==========================================
+
+function addCombo() {
+  combo++;
+  comboTimer = 4000;
+
+  if (combo >= 10) comboMultiplier = 3;
+  else if (combo >= 5) comboMultiplier = 2;
+  else comboMultiplier = 1;
+
+  comboBest = Math.max(comboBest,combo);
+
+  const bonus = 10 * comboMultiplier;
+  score += bonus;
+
+  updateComboHUD();
+  updateHUD();
+  updateUpgradeButtons();
+
+  if (combo === 5 || combo === 10 || combo === 15) {
+    showMessage("🔥 " + combo + " CRYSTAL COMBO! x" + comboMultiplier);
+    createComboPop("x" + comboMultiplier + " BONUS!");
+  }
+}
+
+function breakCombo() {
+  if (combo > 0) {
+    showMessage("COMBO LOST!");
+  }
+
+  combo = 0;
+  comboMultiplier = 1;
+  comboTimer = 0;
+  updateComboHUD();
+}
+
+function createComboPop(text) {
+  const pop = document.createElement("div");
+  pop.className = "combo-pop";
+  pop.textContent = text;
+  pop.style.left = submarineX + "%";
+  pop.style.top = submarineY + "%";
+  gameContainer.appendChild(pop);
+  setTimeout(() => pop.remove(),900);
+}
+
+// ==========================================
+// PAUSE & RESUME
 // ==========================================
 
 const pauseButton = document.createElement("button");
@@ -266,7 +348,7 @@ document.getElementById("restart-paused-game").onclick =
   () => location.reload();
 
 // ==========================================
-// CUSTOMIZATION SYSTEM
+// CUSTOMIZATION
 // ==========================================
 
 const skins = [
@@ -288,13 +370,11 @@ gameContainer.appendChild(skinPanel);
 
 function applySkin(index) {
   const skin = skins[index];
-
   submarine.style.filter = `drop-shadow(0 0 9px ${skin.glow})`;
   submarine.style.borderColor = skin.color;
-  submarine.style.setProperty("--submarine-color", skin.color);
+  submarine.style.setProperty("--submarine-color",skin.color);
   submarine.style.outline = `2px solid ${skin.color}`;
   submarine.style.outlineOffset = "2px";
-
   selectedSkin = index;
   renderSkins();
   showMessage("🚤 " + skin.name + " SELECTED!");
@@ -307,11 +387,9 @@ function renderSkins() {
   skins.forEach((skin,index) => {
     const button = document.createElement("button");
     button.className = "skin-button";
-
     if (selectedSkin === index) button.classList.add("selected");
 
     const unlocked = unlockedSkins.includes(index);
-
     button.textContent = unlocked
       ? (selectedSkin === index ? "✓ " : "") + skin.name
       : skin.name + " - " + skin.price + " pts";
@@ -347,7 +425,6 @@ function renderSkins() {
 function createTrail(delta) {
   trailTimer += delta;
   if (trailTimer < 100) return;
-
   trailTimer = 0;
 
   const trail = document.createElement("div");
@@ -355,13 +432,12 @@ function createTrail(delta) {
   trail.style.left = (submarineX - 1) + "%";
   trail.style.top = (submarineY + 2) + "%";
   trail.style.background = skins[selectedSkin].glow;
-
   gameContainer.appendChild(trail);
   setTimeout(() => trail.remove(),700);
 }
 
 // ==========================================
-// UPGRADE PANEL
+// UPGRADES
 // ==========================================
 
 const upgradePanel = document.createElement("div");
@@ -375,11 +451,7 @@ gameContainer.appendChild(upgradePanel);
 
 function buyUpgrade(type) {
   if (paused || gameOver) return;
-
-  if (score < 100) {
-    showMessage("NOT ENOUGH SCORE!");
-    return;
-  }
+  if (score < 100) return showMessage("NOT ENOUGH SCORE!");
 
   if (type === "health") {
     if (healthUpgrade >= 2) return showMessage("MAX HEALTH!");
@@ -413,39 +485,31 @@ function buyUpgrade(type) {
 function updateUpgradeButtons() {
   document.getElementById("upgrade-health").disabled =
     score < 100 || healthUpgrade >= 2;
-
   document.getElementById("upgrade-oxygen").disabled =
     score < 100 || oxygenUpgrade >= 2;
-
   document.getElementById("upgrade-speed").disabled =
     score < 100 || movementUpgrade >= 2;
 
   document.getElementById("upgrade-health").textContent =
     healthUpgrade >= 2 ? "❤️ Hull MAX" : "❤️ Hull +1 (100)";
-
   document.getElementById("upgrade-oxygen").textContent =
     oxygenUpgrade >= 2 ? "💧 Oxygen MAX" : "💧 Oxygen +25 (100)";
-
   document.getElementById("upgrade-speed").textContent =
     movementUpgrade >= 2 ? "⚡ Speed MAX" : "⚡ Speed +10% (100)";
 }
 
 document.getElementById("upgrade-health").onclick =
   () => buyUpgrade("health");
-
 document.getElementById("upgrade-oxygen").onclick =
   () => buyUpgrade("oxygen");
-
 document.getElementById("upgrade-speed").onclick =
   () => buyUpgrade("speed");
 
 // ==========================================
-// MISSION SYSTEM
+// MISSIONS
 // ==========================================
 
-let missionIndex = 0;
-let missionProgress = 0;
-let missionCompleted = false;
+let missionIndex = 0, missionProgress = 0, missionCompleted = false;
 
 const missions = [
   {name:"Collect 5 crystals",target:5,type:"crystal",reward:50},
@@ -486,7 +550,6 @@ function progressMission(type,amount = 1) {
 
     setTimeout(() => {
       if (gameOver) return;
-
       missionIndex++;
       missionProgress = 0;
       missionCompleted = false;
@@ -625,10 +688,8 @@ function createPowerUp() {
   powerUpLayer.appendChild(element);
 
   powerUps.push({
-    element,
-    type:selected.type,
-    x:105,
-    y:15 + Math.random() * 70
+    element,type:selected.type,
+    x:105,y:15 + Math.random() * 70
   });
 }
 
@@ -638,7 +699,6 @@ function collectPowerUp(power) {
   if (power.type === "shield") {
     shieldActive = true;
     showMessage("🛡️ SHIELD ACTIVATED!");
-
     setTimeout(() => {
       shieldActive = false;
       if (!gameOver) showMessage("SHIELD EXPIRED");
@@ -659,7 +719,6 @@ function collectPowerUp(power) {
     speedActive = true;
     speedMultiplier = 1.7;
     showMessage("⚡ SPEED BOOST!");
-
     setTimeout(() => {
       speedActive = false;
       speedMultiplier = 1;
@@ -673,7 +732,7 @@ function collectPowerUp(power) {
 }
 
 // ==========================================
-// PHASE 25 - TREASURE SYSTEM
+// TREASURE SYSTEM
 // ==========================================
 
 function createTreasure() {
@@ -682,14 +741,10 @@ function createTreasure() {
   const element = document.createElement("div");
   element.className = "treasure";
   element.textContent = "🎁";
-
   treasureLayer.appendChild(element);
 
   treasures.push({
-    element,
-    x:105,
-    y:15 + Math.random() * 70,
-    reward:50
+    element,x:105,y:15 + Math.random() * 70,reward:50
   });
 }
 
@@ -699,23 +754,21 @@ function collectTreasure(treasure,index) {
 
   score += treasure.reward;
   treasureCount++;
+  totalTreasures++;
 
   createEffect(submarineX,submarineY);
   effectLayer.lastChild?.classList.add("treasure-effect");
 
-  showMessage("💰 TREASURE FOUND! +" + treasure.reward + " POINTS!");
-
+  showMessage("💰 TREASURE FOUND! +50 POINTS!");
   updateHUD();
   updateUpgradeButtons();
 }
 
-function updateTreasures(delta,speed) {
+function updateTreasures(speed) {
   for (let i = treasures.length - 1; i >= 0; i--) {
     const treasure = treasures[i];
-
-    treasure.x -= speed * 0.75;
-    treasure.y += Math.sin(Date.now() / 350 + i) * 0.04;
-
+    treasure.x -= speed * .75;
+    treasure.y += Math.sin(Date.now() / 350 + i) * .04;
     positionObject(treasure);
 
     if (isColliding(submarine,treasure.element)) {
@@ -766,7 +819,6 @@ function createMine() {
 
 function createChallenge() {
   const symbols = ["🌿","🪵","🔮","🔥","⚡"];
-
   challenges.push(createObject(
     challengeLayer,symbols[level - 1],
     105,15 + Math.random() * 70,32
@@ -774,7 +826,7 @@ function createChallenge() {
 }
 
 // ==========================================
-// COLLISION
+// COLLISION & EFFECTS
 // ==========================================
 
 function isColliding(a,b) {
@@ -792,7 +844,6 @@ function createEffect(x,y) {
   effect.className = "collision-effect";
   effect.style.left = x + "%";
   effect.style.top = y + "%";
-
   effectLayer.appendChild(effect);
   setTimeout(() => effect.remove(),500);
 }
@@ -802,6 +853,7 @@ function damagePlayer() {
     shieldActive = false;
     showMessage("🛡️ SHIELD BLOCKED DAMAGE!");
     createEffect(submarineX,submarineY);
+    breakCombo();
     return;
   }
 
@@ -809,10 +861,10 @@ function damagePlayer() {
 
   health--;
   invulnerable = true;
+  breakCombo();
 
   createEffect(submarineX,submarineY);
   updateHUD();
-
   submarine.style.opacity = ".4";
 
   setTimeout(() => {
@@ -835,6 +887,7 @@ function nextLevel() {
 
   level++;
   levelScore = 0;
+  breakCombo();
 
   gates.forEach(g => {
     g.top.element.remove();
@@ -852,12 +905,10 @@ function nextLevel() {
   powerUps = [];
   treasures = [];
 
-  gateLayer.innerHTML = "";
-  crystalLayer.innerHTML = "";
-  mineLayer.innerHTML = "";
-  challengeLayer.innerHTML = "";
-  powerUpLayer.innerHTML = "";
-  treasureLayer.innerHTML = "";
+  [
+    gateLayer,crystalLayer,mineLayer,
+    challengeLayer,powerUpLayer,treasureLayer
+  ].forEach(layer => layer.innerHTML = "");
 
   createEnvironment();
   showMessage("LEVEL " + level + " - " + LEVEL_NAMES[level - 1]);
@@ -877,7 +928,6 @@ function endGame(won = false) {
   pauseButton.style.display = "none";
 
   const screen = document.createElement("div");
-
   screen.style.cssText = `
     position:absolute;inset:0;z-index:200;
     background:rgba(0,0,0,.85);
@@ -890,7 +940,8 @@ function endGame(won = false) {
     <h1>${won ? "🏆 OCEAN MASTER!" : "🚨 GAME OVER"}</h1>
     <h2>${won ? "All 5 levels completed!" : "Adventure ended!"}</h2>
     <h2>Final Score: ${score}</h2>
-    <h3>💰 Treasures Collected: ${treasureCount}</h3>
+    <h3>💰 Treasures: ${treasureCount}</h3>
+    <h3>🔥 Best Combo: ${comboBest}</h3>
     <button id="restart-game"
       style="padding:13px 28px;border:0;border-radius:10px;
       background:#00bcd4;color:white;font-size:18px;font-weight:bold;">
@@ -899,7 +950,6 @@ function endGame(won = false) {
   `;
 
   gameContainer.appendChild(screen);
-
   document.getElementById("restart-game").onclick =
     () => location.reload();
 }
@@ -973,14 +1023,12 @@ function updateObjects(delta) {
   for (let i = gates.length - 1; i >= 0; i--) {
     const gate = gates[i];
     gate.x -= speed;
-
     gate.top.element.style.left = gate.x + "%";
     gate.bottom.element.style.left = gate.x + "%";
 
     if (!gate.passed &&
         gate.x < submarineX + 5 &&
         gate.x > submarineX - 5) {
-
       gate.passed = true;
 
       const safe =
@@ -1010,23 +1058,24 @@ function updateObjects(delta) {
     positionObject(crystal);
 
     if (isColliding(submarine,crystal.element)) {
-      score += 10;
       levelScore++;
+      addCombo();
       progressMission("crystal");
 
       crystal.element.remove();
       crystals.splice(i,1);
 
-      updateHUD();
-      updateUpgradeButtons();
-
-      if (levelScore >= 10) nextLevel();
+      if (levelScore >= 10) {
+        nextLevel();
+        return;
+      }
       continue;
     }
 
     if (crystal.x < -10) {
       crystal.element.remove();
       crystals.splice(i,1);
+      breakCombo();
     }
   }
 
@@ -1086,8 +1135,7 @@ function updateObjects(delta) {
     }
   }
 
-  // Phase 25: update treasure chests
-  updateTreasures(delta,speed);
+  updateTreasures(speed);
 }
 
 // ==========================================
@@ -1104,7 +1152,6 @@ function gameLoop(timestamp) {
   }
 
   if (!lastTime) lastTime = timestamp;
-
   const delta = Math.min(timestamp - lastTime,40);
   lastTime = timestamp;
 
@@ -1119,6 +1166,12 @@ function gameLoop(timestamp) {
   treasureTimer += delta;
   oxygenTimer += delta;
   survivalTimer += delta;
+
+  // Combo countdown
+  if (combo > 0) {
+    comboTimer -= delta;
+    if (comboTimer <= 0) breakCombo();
+  }
 
   if (gateTimer > Math.max(1800,3000 - level * 200)) {
     createGate();
@@ -1145,7 +1198,6 @@ function gameLoop(timestamp) {
     powerUpTimer = 0;
   }
 
-  // A treasure chest appears periodically
   if (treasureTimer > 12000) {
     createTreasure();
     treasureTimer = 0;
@@ -1168,7 +1220,6 @@ function gameLoop(timestamp) {
   }
 
   updateObjects(delta);
-
   requestAnimationFrame(gameLoop);
 }
 
@@ -1181,6 +1232,7 @@ updateHUD();
 updateMission();
 updateUpgradeButtons();
 renderSkins();
+updateComboHUD();
 applySkin(0);
 
 requestAnimationFrame(gameLoop);
