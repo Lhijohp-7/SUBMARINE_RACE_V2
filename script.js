@@ -1489,3 +1489,79 @@ collectPowerUp = function(power) {
 };
 
 console.log("Phase 29: Sound System Activated!");
+// ==========================================
+// PHASE 30 - FINAL GAMEPLAY POLISH
+// ==========================================
+
+// Smooth submarine movement
+submarine.style.transition = "filter 0.2s, opacity 0.2s";
+
+// Animated oxygen warning
+const warningStyle = document.createElement("style");
+warningStyle.textContent = `
+  @keyframes oxygenWarning {
+    0%,100% {opacity:1}
+    50% {opacity:.35}
+  }
+
+  .low-oxygen {
+    animation:oxygenWarning .6s infinite;
+  }
+
+  #game-hud {
+    background:rgba(0,15,35,.35);
+    padding:9px;
+    border-radius:10px;
+  }
+
+  #best-score-display {
+    color:#ffe66d;
+    margin-top:5px;
+  }
+`;
+document.head.appendChild(warningStyle);
+
+// Low oxygen warning
+const phase30UpdateHUD = updateHUD;
+
+updateHUD = function() {
+  phase30UpdateHUD();
+
+  if (oxygen <= 25) {
+    document.getElementById("oxygen-fill")
+      .classList.add("low-oxygen");
+  } else {
+    document.getElementById("oxygen-fill")
+      .classList.remove("low-oxygen");
+  }
+};
+
+// Level completion notification
+const phase30NextLevel = nextLevel;
+
+nextLevel = function() {
+  if (level < 5) {
+    showMessage("🌊 LEVEL COMPLETE! ENTERING NEW ZONE!");
+  }
+
+  phase30NextLevel();
+};
+
+// Better restart feedback
+const phase30EndGame = endGame;
+
+endGame = function(won = false) {
+  phase30EndGame(won);
+  console.log(
+    won ? "Congratulations! Ocean Master!" : "Game Over",
+    "Final score:", score,
+    "Best combo:", comboBest,
+    "Treasures:", treasureCount
+  );
+};
+
+// Final visual initialization
+updateHUD();
+
+console.log("Phase 30: Final Gameplay Polish Activated!");
+console.log("🎉 All 30 development phases completed!");
