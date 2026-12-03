@@ -1,4 +1,4 @@
-// PHASE 19 - LEVEL-SPECIFIC CHALLENGES
+// PHASE 20 - SUBMARINE POWER-UP SYSTEM
 
 const gameContainer = document.getElementById("game-container");
 const submarine = document.getElementById("submarine");
@@ -7,8 +7,8 @@ let keys = {};
 let score = 0, health = 3, oxygen = 100;
 let level = 1, levelScore = 0;
 let submarineX = 50, submarineY = 50;
-let invulnerable = false, gameRunning = true;
-let previousTime = 0;
+let invulnerable = false, shieldActive = false;
+let gameRunning = true, previousTime = 0;
 
 const levelNames = [
   "Coral Reef", "Sunken Ship", "Dark Abyss",
@@ -18,7 +18,7 @@ const levelNames = [
 const style = document.createElement("style");
 style.textContent = `
 #reef-layer,#ship-layer,#abyss-layer,#volcano-layer,#atlantis-layer,
-#gate-layer,#crystal-layer,#mine-layer,#challenge-layer{
+#gate-layer,#crystal-layer,#mine-layer,#challenge-layer,#powerup-layer{
  position:absolute;inset:0;pointer-events:none;overflow:hidden
 }
 #reef-layer,#ship-layer,#abyss-layer,#volcano-layer,#atlantis-layer{z-index:2}
@@ -27,6 +27,7 @@ style.textContent = `
 #crystal-layer{z-index:5}
 #mine-layer{z-index:6}
 #challenge-layer{z-index:7}
+#powerup-layer{z-index:8}
 
 .reef-coral,.ship-seaweed,.abyss-rock,.volcano-rock{
  position:absolute;bottom:0;font-size:48px
@@ -84,35 +85,22 @@ style.textContent = `
 .atlantis-column{
  position:absolute;bottom:8%;width:22px;height:115px;
  background:linear-gradient(90deg,#176d7b,#8be9d9,#176d7b);
- border-radius:5px 5px 0 0;
- box-shadow:0 0 12px rgba(0,255,255,.5)
+ border-radius:5px 5px 0 0;box-shadow:0 0 12px rgba(0,255,255,.5)
 }
 .atlantis-arch{
  position:absolute;bottom:8%;left:42%;width:16%;height:100px;
  border:12px solid #53c8c1;border-bottom:0;border-radius:90px 90px 0 0;
  box-shadow:0 0 20px #00eaff
 }
-.atlantis-statue{
- position:absolute;bottom:8%;font-size:65px;
- filter:drop-shadow(0 0 12px #00eaff);
- animation:statueGlow 3s infinite alternate
-}
+.atlantis-statue{position:absolute;bottom:8%;font-size:65px;filter:drop-shadow(0 0 12px #00eaff);animation:statueGlow 3s infinite alternate}
 @keyframes statueGlow{to{filter:drop-shadow(0 0 22px #72ffff)}}
-.atlantis-crystal{
- position:absolute;font-size:28px;
- filter:drop-shadow(0 0 15px #5fffff);
- animation:crystalFloat 3s infinite alternate
-}
+.atlantis-crystal{position:absolute;font-size:28px;filter:drop-shadow(0 0 15px #5fffff);animation:crystalFloat 3s infinite alternate}
 @keyframes crystalFloat{to{transform:translateY(-18px) scale(1.15)}}
 .atlantis-fish{position:absolute;font-size:27px;animation:swim 12s linear infinite}
-.atlantis-bubble{
- position:absolute;bottom:-20px;width:8px;height:8px;
- border:1px solid #9cffff;border-radius:50%;
- animation:atlantisBubble 8s linear infinite
-}
+.atlantis-bubble{position:absolute;bottom:-20px;width:8px;height:8px;border:1px solid #9cffff;border-radius:50%;animation:atlantisBubble 8s linear infinite}
 @keyframes atlantisBubble{to{transform:translateY(-110vh);opacity:0}}
 
-#health-display,#oxygen-container,#game-score,#level-display,#game-alert{
+#health-display,#oxygen-container,#game-score,#level-display,#game-alert,#powerup-status{
  position:absolute;z-index:30;color:white;font-family:Arial;text-shadow:0 0 8px cyan
 }
 #health-display{top:65px;left:20px;font-weight:bold}
@@ -122,29 +110,32 @@ style.textContent = `
 #game-score{top:20px;right:20px;font-size:18px}
 #level-display{top:48px;right:20px;text-align:right;font-size:14px}
 #game-alert{top:42%;left:50%;transform:translate(-50%,-50%);font-size:23px;pointer-events:none;text-align:center}
+#powerup-status{top:135px;left:20px;font-size:13px;color:#ffe76b}
 
 .underwater-gate{position:absolute;width:38px;background:linear-gradient(90deg,#075b85,#00cfff,#075b85);box-shadow:0 0 15px #00cfff}
 .underwater-mine{position:absolute;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9b78,#d83232 55%,#681414);border:2px solid #ffb0a0;box-shadow:0 0 12px red;display:flex;align-items:center;justify-content:center;color:white}
+
+.level-hazard{position:absolute;display:flex;align-items:center;justify-content:center;font-size:38px;width:55px;height:55px;filter:drop-shadow(0 0 12px cyan)}
+.hazard-seaweed{filter:drop-shadow(0 0 10px #54ff8b)}
+.hazard-debris{filter:drop-shadow(0 0 10px #c69b68)}
+.hazard-orb{border-radius:50%;background:radial-gradient(circle,#fff,#a58cff 35%,rgba(90,40,255,.1) 75%);font-size:0;box-shadow:0 0 22px #a58cff}
+.hazard-heat{border-radius:50%;background:radial-gradient(circle,#fff6a0,#ff6a00 45%,rgba(255,30,0,.1) 75%);font-size:0;box-shadow:0 0 25px #ff4b13}
+.hazard-barrier{width:22px;height:125px;border-radius:12px;background:linear-gradient(90deg,transparent,#68ffff,#fff,#68ffff,transparent);box-shadow:0 0 20px #00eaff}
+
+.powerup{
+ position:absolute;width:43px;height:43px;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;
+ font-size:27px;background:rgba(0,30,65,.8);
+ border:2px solid #fff;box-shadow:0 0 18px cyan;
+ animation:powerupFloat 1.3s infinite alternate
+}
+@keyframes powerupFloat{to{transform:translateY(-9px) scale(1.12)}}
+.shielded{filter:drop-shadow(0 0 14px #ffe75c);outline:2px solid #ffe75c;outline-offset:4px;border-radius:50%}
 .collision-ring{position:absolute;width:25px;height:25px;border:3px solid cyan;border-radius:50%;z-index:50;pointer-events:none;animation:ring .55s forwards}
 @keyframes ring{to{transform:scale(5);opacity:0}}
 .submarine-hit{animation:hitFlash .12s alternate 8}
 @keyframes hitFlash{to{opacity:.15}}
 
-/* PHASE 19 CHALLENGES */
-.level-hazard{
- position:absolute;display:flex;align-items:center;justify-content:center;
- font-size:38px;width:55px;height:55px;
- filter:drop-shadow(0 0 12px cyan);
-}
-.hazard-seaweed{filter:drop-shadow(0 0 10px #54ff8b)}
-.hazard-debris{filter:drop-shadow(0 0 10px #c69b68)}
-.hazard-orb{border-radius:50%;background:radial-gradient(circle,#fff,#a58cff 35%,rgba(90,40,255,.1) 75%);font-size:0;box-shadow:0 0 22px #a58cff}
-.hazard-heat{border-radius:50%;background:radial-gradient(circle,#fff6a0,#ff6a00 45%,rgba(255,30,0,.1) 75%);font-size:0;box-shadow:0 0 25px #ff4b13}
-.hazard-barrier{
- width:22px;height:125px;border-radius:12px;
- background:linear-gradient(90deg,transparent,#68ffff,#fff,#68ffff,transparent);
- box-shadow:0 0 20px #00eaff;
-}
 #level-transition,#game-over-screen{
  position:absolute;inset:0;z-index:100;display:flex;
  flex-direction:column;align-items:center;justify-content:center;
@@ -159,7 +150,7 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
-// ENVIRONMENT LAYERS
+// LAYER CREATION
 function makeLayer(id){
  const layer=document.createElement("div");
  layer.id=id;
@@ -176,44 +167,34 @@ const atlantisLayer=makeLayer("atlantis-layer");
 // CORAL REEF
 ["🪸","🌿","🪸","🌱","🪸","🌿"].forEach((emoji,i)=>{
  const el=document.createElement("div");
- el.className="reef-coral";
- el.textContent=emoji;
- el.style.left=i*17+"%";
- reefLayer.appendChild(el);
+ el.className="reef-coral";el.textContent=emoji;
+ el.style.left=i*17+"%";reefLayer.appendChild(el);
 });
 ["🐠","🐟","🐡"].forEach((emoji,i)=>{
  const el=document.createElement("div");
- el.className="reef-fish";
- el.textContent=emoji;
- el.style.top=20+i*22+"%";
- el.style.animationDelay=-i*4+"s";
+ el.className="reef-fish";el.textContent=emoji;
+ el.style.top=20+i*22+"%";el.style.animationDelay=-i*4+"s";
  reefLayer.appendChild(el);
 });
 
 // SUNKEN SHIP
 ["ship-wreck","ship-mast"].forEach(name=>{
  const el=document.createElement("div");
- el.className=name;
- shipLayer.appendChild(el);
+ el.className=name;shipLayer.appendChild(el);
 });
 const chest=document.createElement("div");
-chest.className="ship-chest";
-chest.textContent="🧰";
+chest.className="ship-chest";chest.textContent="🧰";
 shipLayer.appendChild(chest);
 
 ["🌿","🌱","🌿","🪸"].forEach((emoji,i)=>{
  const el=document.createElement("div");
- el.className="ship-seaweed";
- el.textContent=emoji;
- el.style.left=i*25+"%";
- shipLayer.appendChild(el);
+ el.className="ship-seaweed";el.textContent=emoji;
+ el.style.left=i*25+"%";shipLayer.appendChild(el);
 });
 ["🐟","🐠"].forEach((emoji,i)=>{
  const el=document.createElement("div");
- el.className="ship-fish";
- el.textContent=emoji;
- el.style.top=25+i*30+"%";
- shipLayer.appendChild(el);
+ el.className="ship-fish";el.textContent=emoji;
+ el.style.top=25+i*30+"%";shipLayer.appendChild(el);
 });
 
 // DARK ABYSS
@@ -226,8 +207,7 @@ for(let i=0;i<7;i++){
 }
 ["🪼","🦑","🐙","🪼","✨","🪼"].forEach((emoji,i)=>{
  const el=document.createElement("div");
- el.className="abyss-creature";
- el.textContent=emoji;
+ el.className="abyss-creature";el.textContent=emoji;
  el.style.left=(i*17+5)+"%";
  el.style.top=(15+(i%3)*24)+"%";
  el.style.animationDelay=-i+"s";
@@ -235,10 +215,8 @@ for(let i=0;i<7;i++){
 });
 ["🪨","🪸","🪨","🌿","🪨"].forEach((emoji,i)=>{
  const el=document.createElement("div");
- el.className="abyss-rock";
- el.textContent=emoji;
- el.style.left=i*22+"%";
- abyssLayer.appendChild(el);
+ el.className="abyss-rock";el.textContent=emoji;
+ el.style.left=i*22+"%";abyssLayer.appendChild(el);
 });
 
 // VOLCANIC DEPTHS
@@ -251,10 +229,8 @@ for(let i=0;i<6;i++){
 }
 ["🪨","🌋","🪨","🌋","🪨","🌋"].forEach((emoji,i)=>{
  const rock=document.createElement("div");
- rock.className="volcano-rock";
- rock.textContent=emoji;
- rock.style.left=i*18+"%";
- volcanoLayer.appendChild(rock);
+ rock.className="volcano-rock";rock.textContent=emoji;
+ rock.style.left=i*18+"%";volcanoLayer.appendChild(rock);
 });
 [12,35,61,82].forEach((position,i)=>{
  const crack=document.createElement("div");
@@ -266,8 +242,7 @@ for(let i=0;i<6;i++){
 [8,29,52,75].forEach(position=>{
  const vent=document.createElement("div");
  vent.className="volcano-vent";
- vent.style.left=position+"%";
- volcanoLayer.appendChild(vent);
+ vent.style.left=position+"%";volcanoLayer.appendChild(vent);
 });
 for(let i=0;i<18;i++){
  const bubble=document.createElement("div");
@@ -287,24 +262,19 @@ for(let i=0;i<7;i++){
  atlantisLayer.appendChild(glow);
 }
 const temple=document.createElement("div");
-temple.className="atlantis-temple";
-atlantisLayer.appendChild(temple);
-
+temple.className="atlantis-temple";atlantisLayer.appendChild(temple);
 const arch=document.createElement("div");
-arch.className="atlantis-arch";
-atlantisLayer.appendChild(arch);
+arch.className="atlantis-arch";atlantisLayer.appendChild(arch);
 
 [30,37,63,70].forEach(position=>{
  const column=document.createElement("div");
  column.className="atlantis-column";
- column.style.left=position+"%";
- atlantisLayer.appendChild(column);
+ column.style.left=position+"%";atlantisLayer.appendChild(column);
 });
 ["🗿","🗿"].forEach((emoji,i)=>{
  const statue=document.createElement("div");
  statue.className="atlantis-statue";
- statue.textContent=emoji;
- statue.style.left=(12+i*75)+"%";
+ statue.textContent=emoji;statue.style.left=(12+i*75)+"%";
  atlantisLayer.appendChild(statue);
 });
 ["💎","🔮","✨","💎","🔮","✨"].forEach((emoji,i)=>{
@@ -318,8 +288,7 @@ atlantisLayer.appendChild(arch);
 });
 ["🐠","🐟","🐬","🐠"].forEach((emoji,i)=>{
  const fish=document.createElement("div");
- fish.className="atlantis-fish";
- fish.textContent=emoji;
+ fish.className="atlantis-fish";fish.textContent=emoji;
  fish.style.top=(20+i*16)+"%";
  fish.style.animationDelay=-i*3+"s";
  atlantisLayer.appendChild(fish);
@@ -344,8 +313,7 @@ function updateEnvironment(){
 // HUD
 function makeElement(id){
  const el=document.createElement("div");
- el.id=id;
- gameContainer.appendChild(el);
+ el.id=id;gameContainer.appendChild(el);
  return el;
 }
 
@@ -355,14 +323,20 @@ oxygenContainer.innerHTML='OXYGEN: <span id="oxygen-number">100%</span><div id="
 const scoreDisplay=makeElement("game-score");
 const levelDisplay=makeElement("level-display");
 const alertBox=makeElement("game-alert");
+const powerupStatus=makeElement("powerup-status");
 
 function updateHUD(){
- healthDisplay.innerHTML="HULL: "+"♥".repeat(health)+"<span style='color:#777'>"+"♥".repeat(3-health)+"</span>";
+ healthDisplay.innerHTML="HULL: "+"♥".repeat(health)+
+  "<span style='color:#777'>"+"♥".repeat(3-health)+"</span>";
+
  document.getElementById("oxygen-number").textContent=Math.ceil(oxygen)+"%";
  document.getElementById("oxygen-fill").style.width=oxygen+"%";
- document.getElementById("oxygen-fill").style.background=oxygen<=25?"#ff405d":"linear-gradient(90deg,#00e5ff,#42ffb0)";
+ document.getElementById("oxygen-fill").style.background=
+  oxygen<=25?"#ff405d":"linear-gradient(90deg,#00e5ff,#42ffb0)";
+
  scoreDisplay.textContent="ENERGY: "+score;
  levelDisplay.innerHTML="LEVEL "+level+"<br><span style='color:#72eaff'>"+levelNames[level-1]+"</span>";
+ powerupStatus.textContent=shieldActive?"🛡️ SHIELD ACTIVE":"";
 }
 
 function showAlert(message){
@@ -377,16 +351,20 @@ const gateLayer=makeLayer("gate-layer");
 const crystalLayer=makeLayer("crystal-layer");
 const mineLayer=makeLayer("mine-layer");
 const challengeLayer=makeLayer("challenge-layer");
+const powerupLayer=makeLayer("powerup-layer");
 
-let gates=[],crystals=[],mines=[],challenges=[];
-let lastGateTime=0,lastCrystalTime=0,lastMineTime=0,lastChallengeTime=0;
+let gates=[],crystals=[],mines=[],challenges=[],powerups=[];
+let lastGateTime=0,lastCrystalTime=0,lastMineTime=0;
+let lastChallengeTime=0,lastPowerupTime=0;
 
 function clearObjects(){
  gates.forEach(g=>{g.top.remove();g.bottom.remove();});
  crystals.forEach(c=>c.element.remove());
  mines.forEach(m=>m.element.remove());
  challenges.forEach(h=>h.element.remove());
- gates=[];crystals=[];mines=[];challenges=[];
+ powerups.forEach(p=>p.element.remove());
+
+ gates=[];crystals=[];mines=[];challenges=[];powerups=[];
 }
 
 function nextLevel(){
@@ -394,6 +372,7 @@ function nextLevel(){
   gameOver("MISSION COMPLETE! You discovered Lost Atlantis and completed the expedition!");
   return;
  }
+
  level++;
  levelScore=0;
  clearObjects();
@@ -403,7 +382,6 @@ function nextLevel(){
  const transition=makeElement("level-transition");
  transition.innerHTML="<h1>LEVEL "+level+"</h1><h2>"+levelNames[level-1]+"</h2><p>New ocean region discovered!</p>";
  setTimeout(()=>transition.remove(),2100);
-
  showAlert(level===5?"LOST ATLANTIS DISCOVERED!":"NEW REGION DISCOVERED!");
 }
 
@@ -411,8 +389,7 @@ function nextLevel(){
 function collisionEffect(x,y){
  const ring=document.createElement("div");
  ring.className="collision-ring";
- ring.style.left=x+"px";
- ring.style.top=y+"px";
+ ring.style.left=x+"px";ring.style.top=y+"px";
  gameContainer.appendChild(ring);
  setTimeout(()=>ring.remove(),600);
 }
@@ -427,18 +404,15 @@ function submarineEffect(){
 function gameOver(reason){
  if(!gameRunning)return;
  gameRunning=false;
+
  const screen=makeElement("game-over-screen");
  screen.innerHTML="<h1>SUBMARINE MISSION</h1><p>"+reason+"</p><p>Final Energy: "+score+"</p><button id='restart-game'>RESTART</button>";
  document.getElementById("restart-game").onclick=()=>location.reload();
 }
 
 // CONTROLS
-document.addEventListener("keydown",e=>{
- keys[e.code]=true;
-});
-document.addEventListener("keyup",e=>{
- keys[e.code]=false;
-});
+document.addEventListener("keydown",e=>keys[e.code]=true);
+document.addEventListener("keyup",e=>keys[e.code]=false);
 
 const controlKeys={
  up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight"
@@ -488,22 +462,21 @@ function createCrystal(){
 
 function createMine(){
  const el=document.createElement("div");
- el.className="underwater-mine";
- el.textContent="✹";
+ el.className="underwater-mine";el.textContent="✹";
  const y=Math.random()*(gameContainer.clientHeight-100)+50;
  el.style.cssText=`left:${gameContainer.clientWidth}px;top:${y}px`;
  mineLayer.appendChild(el);
  mines.push({element:el,x:gameContainer.clientWidth,y,phase:Math.random()*6});
 }
 
-// PHASE 19 - LEVEL-SPECIFIC CHALLENGE CREATION
+// LEVEL-SPECIFIC CHALLENGES
 function createChallenge(){
  const settings={
-  1:{emoji:"🌿",className:"hazard-seaweed",label:"Drifting Seaweed"},
-  2:{emoji:"🪵",className:"hazard-debris",label:"Falling Ship Debris"},
-  3:{emoji:"",className:"hazard-orb",label:"Abyss Energy Orb"},
-  4:{emoji:"",className:"hazard-heat",label:"Volcanic Heat"},
-  5:{emoji:"",className:"hazard-barrier",label:"Atlantis Energy Barrier"}
+  1:{emoji:"🌿",className:"hazard-seaweed"},
+  2:{emoji:"🪵",className:"hazard-debris"},
+  3:{emoji:"",className:"hazard-orb"},
+  4:{emoji:"",className:"hazard-heat"},
+  5:{emoji:"",className:"hazard-barrier"}
  };
 
  const setting=settings[level];
@@ -514,15 +487,64 @@ function createChallenge(){
  const y=Math.random()*(gameContainer.clientHeight-150)+65;
  el.style.left=gameContainer.clientWidth+"px";
  el.style.top=y+"px";
-
  challengeLayer.appendChild(el);
 
  challenges.push({
-  element:el,
-  x:gameContainer.clientWidth,
-  y:y,
-  phase:Math.random()*6
+  element:el,x:gameContainer.clientWidth,
+  y:y,phase:Math.random()*6
  });
+}
+
+// PHASE 20 - POWER-UP CREATION
+function createPowerup(){
+ const types=[
+  {type:"repair",emoji:"❤️"},
+  {type:"oxygen",emoji:"🫧"},
+  {type:"shield",emoji:"🛡️"}
+ ];
+
+ const selected=types[Math.floor(Math.random()*types.length)];
+ const el=document.createElement("div");
+ el.className="powerup";
+ el.textContent=selected.emoji;
+
+ const y=Math.random()*(gameContainer.clientHeight-130)+65;
+ el.style.left=gameContainer.clientWidth+"px";
+ el.style.top=y+"px";
+
+ powerupLayer.appendChild(el);
+
+ powerups.push({
+  element:el,
+  type:selected.type,
+  x:gameContainer.clientWidth,
+  y:y
+ });
+}
+
+function collectPowerup(powerup){
+ if(powerup.type==="repair"){
+  if(health<3){
+   health=Math.min(3,health+1);
+   showAlert("❤️ HULL REPAIRED!");
+  }else{
+   score+=10;
+   showAlert("❤️ BONUS ENERGY +10!");
+  }
+ }
+
+ if(powerup.type==="oxygen"){
+  oxygen=Math.min(100,oxygen+25);
+  showAlert("🫧 OXYGEN RESTORED!");
+ }
+
+ if(powerup.type==="shield"){
+  shieldActive=true;
+  submarine.classList.add("shielded");
+  showAlert("🛡️ SHIELD ACTIVATED!");
+ }
+
+ updateHUD();
 }
 
 // COLLISION CHECK
@@ -534,6 +556,15 @@ function checkCollision(a,b){
 
 function damageSubmarine(){
  if(invulnerable||!gameRunning)return;
+
+ if(shieldActive){
+  shieldActive=false;
+  submarine.classList.remove("shielded");
+  updateHUD();
+  submarineEffect();
+  showAlert("🛡️ SHIELD BLOCKED DAMAGE!");
+  return;
+ }
 
  health--;
  updateHUD();
@@ -584,24 +615,25 @@ function gameLoop(timestamp){
  }
 
  if(timestamp-lastGateTime>Math.max(1500,2800-level*180)){
-  createGate();
-  lastGateTime=timestamp;
+  createGate();lastGateTime=timestamp;
  }
 
  if(timestamp-lastCrystalTime>Math.max(1400,2200-level*100)){
-  createCrystal();
-  lastCrystalTime=timestamp;
+  createCrystal();lastCrystalTime=timestamp;
  }
 
  if(timestamp-lastMineTime>Math.max(2400,4200-level*250)){
-  createMine();
-  lastMineTime=timestamp;
+  createMine();lastMineTime=timestamp;
  }
 
- // SPAWN LEVEL-SPECIFIC CHALLENGES
  if(timestamp-lastChallengeTime>Math.max(2600,4300-level*250)){
-  createChallenge();
-  lastChallengeTime=timestamp;
+  createChallenge();lastChallengeTime=timestamp;
+ }
+
+ // POWER-UP SPAWNING
+ if(timestamp-lastPowerupTime>8500){
+  createPowerup();
+  lastPowerupTime=timestamp;
  }
 
  // GATES
@@ -613,12 +645,10 @@ function gameLoop(timestamp){
 
   if(checkCollision(submarine,g.top)||checkCollision(submarine,g.bottom)){
    damageSubmarine();
-   g.top.remove();
-   g.bottom.remove();
+   g.top.remove();g.bottom.remove();
    gates.splice(i,1);
   }else if(g.x<-50){
-   g.top.remove();
-   g.bottom.remove();
+   g.top.remove();g.bottom.remove();
    gates.splice(i,1);
   }
  }
@@ -630,10 +660,8 @@ function gameLoop(timestamp){
   c.element.style.left=c.x+"px";
 
   if(checkCollision(submarine,c.element)){
-   score+=10;
-   levelScore+=10;
-   updateHUD();
-   submarineEffect();
+   score+=10;levelScore+=10;
+   updateHUD();submarineEffect();
    showAlert("+10 ENERGY!");
    c.element.remove();
    crystals.splice(i,1);
@@ -669,7 +697,6 @@ function gameLoop(timestamp){
   h.phase+=delta*2.5;
 
   let verticalMovement=Math.sin(h.phase)*18;
-
   if(level===2)verticalMovement=Math.sin(h.phase)*35;
   if(level===3)verticalMovement=Math.cos(h.phase)*45;
   if(level===4)verticalMovement=Math.sin(h.phase*1.5)*25;
@@ -684,6 +711,23 @@ function gameLoop(timestamp){
   }else if(h.x<-80){
    h.element.remove();
    challenges.splice(i,1);
+  }
+ }
+
+ // POWER-UP MOVEMENT AND COLLECTION
+ for(let i=powerups.length-1;i>=0;i--){
+  const p=powerups[i];
+
+  p.x-=(155+level*12)*delta;
+  p.element.style.left=p.x+"px";
+
+  if(checkCollision(submarine,p.element)){
+   collectPowerup(p);
+   p.element.remove();
+   powerups.splice(i,1);
+  }else if(p.x<-60){
+   p.element.remove();
+   powerups.splice(i,1);
   }
  }
 
