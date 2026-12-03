@@ -1,5 +1,5 @@
 
- // PHASE 16 - DARK ABYSS ENVIRONMENT
+// PHASE 17 - VOLCANIC DEPTHS ENVIRONMENT
 
 const gameContainer = document.getElementById("game-container");
 const submarine = document.getElementById("submarine");
@@ -21,23 +21,79 @@ const levelNames = [
 
 const style = document.createElement("style");
 style.textContent = `
-#reef-layer,#ship-layer,#abyss-layer{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
-#ship-layer,#abyss-layer{display:none}
-.reef-coral,.ship-seaweed{position:absolute;bottom:0;font-size:48px;animation:sway 3s infinite alternate}
+#reef-layer,#ship-layer,#abyss-layer,#volcano-layer,#gate-layer,#crystal-layer,#mine-layer{
+ position:absolute;inset:0;pointer-events:none;overflow:hidden
+}
+#reef-layer,#ship-layer,#abyss-layer,#volcano-layer{z-index:2}
+#ship-layer,#abyss-layer,#volcano-layer{display:none}
+#gate-layer{z-index:3}
+#crystal-layer{z-index:5}
+#mine-layer{z-index:6}
+
+.reef-coral,.ship-seaweed,.abyss-rock,.volcano-rock{
+ position:absolute;bottom:0;font-size:48px
+}
+.reef-coral,.ship-seaweed{animation:sway 3s infinite alternate}
 @keyframes sway{to{transform:rotate(8deg)}}
-.reef-fish,.ship-fish{position:absolute;font-size:25px;animation:swim 14s linear infinite}
+.reef-fish,.ship-fish{
+ position:absolute;font-size:25px;animation:swim 14s linear infinite
+}
 @keyframes swim{from{transform:translateX(110vw)}to{transform:translateX(-120px)}}
-.ship-wreck{position:absolute;bottom:5%;left:25%;width:52%;height:120px;background:linear-gradient(#806448,#30251f);clip-path:polygon(0 0,100% 0,88% 75%,72% 100%,18% 100%,8% 65%)}
+
+.ship-wreck{
+ position:absolute;bottom:5%;left:25%;width:52%;height:120px;
+ background:linear-gradient(#806448,#30251f);
+ clip-path:polygon(0 0,100% 0,88% 75%,72% 100%,18% 100%,8% 65%)
+}
 .ship-mast{position:absolute;bottom:15%;left:50%;height:170px;width:8px;background:#69533b;transform:rotate(8deg)}
 .ship-chest{position:absolute;bottom:8%;right:12%;font-size:45px}
+
 #abyss-layer{background:linear-gradient(180deg,rgba(0,0,10,.8),rgba(0,8,35,.5),rgba(0,0,10,.9))}
-.abyss-glow{position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(65,80,255,.25),transparent 70%);animation:abyssPulse 5s infinite alternate}
-@keyframes abyssPulse{to{transform:scale(1.5);opacity:.35}}
+.abyss-glow{position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(65,80,255,.25),transparent 70%);animation:glowPulse 5s infinite alternate}
 .abyss-creature{position:absolute;font-size:35px;filter:drop-shadow(0 0 12px #a58cff);animation:abyssFloat 7s ease-in-out infinite alternate}
+@keyframes glowPulse{to{transform:scale(1.5);opacity:.35}}
 @keyframes abyssFloat{to{transform:translateY(-35px) translateX(20px)}}
-.abyss-rock{position:absolute;bottom:0;font-size:55px;filter:drop-shadow(0 0 8px #5866a8)}
-.abyss-ray{position:absolute;top:-20%;width:3px;height:140%;background:linear-gradient(transparent,rgba(110,130,255,.15),transparent);transform:rotate(18deg)}
-#health-display,#oxygen-container,#game-score,#level-display,#game-alert{position:absolute;z-index:30;color:white;font-family:Arial;text-shadow:0 0 8px cyan}
+
+#volcano-layer{
+ background:linear-gradient(180deg,rgba(20,4,10,.4),rgba(70,10,0,.4),rgba(15,3,0,.75))
+}
+.volcano-glow{
+ position:absolute;width:250px;height:250px;border-radius:50%;
+ background:radial-gradient(circle,rgba(255,75,0,.3),transparent 70%);
+ animation:lavaPulse 3s infinite alternate
+}
+@keyframes lavaPulse{to{transform:scale(1.4);opacity:.5}}
+.volcano-rock{filter:drop-shadow(0 0 9px #ff4b13)}
+.volcano-crack{
+ position:absolute;bottom:0;width:5px;height:110px;
+ background:linear-gradient(transparent,#ff4a0b,#ffd15a);
+ box-shadow:0 0 14px #ff4a0b;
+ transform:rotate(18deg)
+}
+.lava-bubble{
+ position:absolute;bottom:-25px;width:12px;height:12px;border-radius:50%;
+ background:radial-gradient(circle,#ffe36a,#ff4b0b 65%,transparent);
+ box-shadow:0 0 12px #ff4b0b;
+ animation:lavaRise 7s linear infinite
+}
+@keyframes lavaRise{
+ to{transform:translateY(-110vh) scale(.3);opacity:0}
+}
+.volcano-vent{
+ position:absolute;bottom:0;width:75px;height:35px;border-radius:50% 50% 0 0;
+ background:linear-gradient(#ff9a25,#a52209);
+ box-shadow:0 0 25px #ff4b0b
+}
+.volcano-vent:after{
+ content:"";position:absolute;left:30px;top:-12px;width:15px;height:15px;
+ border-radius:50%;background:#ffd45b;box-shadow:0 0 20px #ff7b00;
+ animation:ventGlow .8s infinite alternate
+}
+@keyframes ventGlow{to{transform:scale(1.5);opacity:.5}}
+
+#health-display,#oxygen-container,#game-score,#level-display,#game-alert{
+ position:absolute;z-index:30;color:white;font-family:Arial;text-shadow:0 0 8px cyan
+}
 #health-display{top:65px;left:20px;font-weight:bold}
 #oxygen-container{top:100px;left:20px;width:155px;font-size:13px}
 #oxygen-bar{height:12px;background:#18334b;border:1px solid #8beaff;border-radius:10px;overflow:hidden;margin-top:5px}
@@ -45,13 +101,31 @@ style.textContent = `
 #game-score{top:20px;right:20px;font-size:18px}
 #level-display{top:48px;right:20px;text-align:right;font-size:14px}
 #game-alert{top:42%;left:50%;transform:translate(-50%,-50%);font-size:23px;pointer-events:none;text-align:center}
-.underwater-gate{position:absolute;width:38px;background:linear-gradient(90deg,#075b85,#00cfff,#075b85);box-shadow:0 0 15px #00cfff}
-.underwater-mine{position:absolute;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9b78,#d83232 55%,#681414);border:2px solid #ffb0a0;box-shadow:0 0 12px red;display:flex;align-items:center;justify-content:center;color:white}
-.collision-ring{position:absolute;width:25px;height:25px;border:3px solid cyan;border-radius:50%;z-index:50;pointer-events:none;animation:ring .55s forwards}
+
+.underwater-gate{
+ position:absolute;width:38px;
+ background:linear-gradient(90deg,#075b85,#00cfff,#075b85);
+ box-shadow:0 0 15px #00cfff
+}
+.underwater-mine{
+ position:absolute;width:34px;height:34px;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#ff9b78,#d83232 55%,#681414);
+ border:2px solid #ffb0a0;box-shadow:0 0 12px red;
+ display:flex;align-items:center;justify-content:center;color:white
+}
+.collision-ring{
+ position:absolute;width:25px;height:25px;border:3px solid cyan;
+ border-radius:50%;z-index:50;pointer-events:none;animation:ring .55s forwards
+}
 @keyframes ring{to{transform:scale(5);opacity:0}}
 .submarine-hit{animation:hitFlash .12s alternate 8}
 @keyframes hitFlash{to{opacity:.15}}
-#level-transition,#game-over-screen{position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:Arial;color:white}
+
+#level-transition,#game-over-screen{
+ position:absolute;inset:0;z-index:100;display:flex;
+ flex-direction:column;align-items:center;justify-content:center;
+ text-align:center;font-family:Arial;color:white
+}
 #level-transition{background:rgba(0,10,35,.8);animation:fade 2s forwards;pointer-events:none}
 #level-transition h1{color:#63eaff;text-shadow:0 0 18px cyan}
 @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
@@ -61,41 +135,42 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
-// ENVIRONMENT LAYERS
+// CREATE ENVIRONMENT LAYERS
 function makeLayer(id){
-  const layer=document.createElement("div");
-  layer.id=id;
-  gameContainer.appendChild(layer);
-  return layer;
+ const layer=document.createElement("div");
+ layer.id=id;
+ gameContainer.appendChild(layer);
+ return layer;
 }
 
 const reefLayer=makeLayer("reef-layer");
 const shipLayer=makeLayer("ship-layer");
 const abyssLayer=makeLayer("abyss-layer");
+const volcanoLayer=makeLayer("volcano-layer");
 
-// CORAL REEF
+// LEVEL 1 - CORAL REEF
 ["🪸","🌿","🪸","🌱","🪸","🌿"].forEach((emoji,i)=>{
-  const el=document.createElement("div");
-  el.className="reef-coral";
-  el.textContent=emoji;
-  el.style.left=i*17+"%";
-  reefLayer.appendChild(el);
+ const el=document.createElement("div");
+ el.className="reef-coral";
+ el.textContent=emoji;
+ el.style.left=i*17+"%";
+ reefLayer.appendChild(el);
 });
 
 ["🐠","🐟","🐡"].forEach((emoji,i)=>{
-  const el=document.createElement("div");
-  el.className="reef-fish";
-  el.textContent=emoji;
-  el.style.top=20+i*22+"%";
-  el.style.animationDelay=-i*4+"s";
-  reefLayer.appendChild(el);
+ const el=document.createElement("div");
+ el.className="reef-fish";
+ el.textContent=emoji;
+ el.style.top=20+i*22+"%";
+ el.style.animationDelay=-i*4+"s";
+ reefLayer.appendChild(el);
 });
 
-// SUNKEN SHIP
+// LEVEL 2 - SUNKEN SHIP
 ["ship-wreck","ship-mast"].forEach(name=>{
-  const el=document.createElement("div");
-  el.className=name;
-  shipLayer.appendChild(el);
+ const el=document.createElement("div");
+ el.className=name;
+ shipLayer.appendChild(el);
 });
 
 const chest=document.createElement("div");
@@ -104,68 +179,102 @@ chest.textContent="🧰";
 shipLayer.appendChild(chest);
 
 ["🌿","🌱","🌿","🪸"].forEach((emoji,i)=>{
-  const el=document.createElement("div");
-  el.className="ship-seaweed";
-  el.textContent=emoji;
-  el.style.left=i*25+"%";
-  shipLayer.appendChild(el);
+ const el=document.createElement("div");
+ el.className="ship-seaweed";
+ el.textContent=emoji;
+ el.style.left=i*25+"%";
+ shipLayer.appendChild(el);
 });
 
 ["🐟","🐠"].forEach((emoji,i)=>{
-  const el=document.createElement("div");
-  el.className="ship-fish";
-  el.textContent=emoji;
-  el.style.top=25+i*30+"%";
-  shipLayer.appendChild(el);
+ const el=document.createElement("div");
+ el.className="ship-fish";
+ el.textContent=emoji;
+ el.style.top=25+i*30+"%";
+ shipLayer.appendChild(el);
 });
 
-// DARK ABYSS
+// LEVEL 3 - DARK ABYSS
 for(let i=0;i<7;i++){
-  const glow=document.createElement("div");
-  glow.className="abyss-glow";
-  glow.style.left=(i*16-5)+"%";
-  glow.style.top=(i%2===0?"10%":"55%");
-  abyssLayer.appendChild(glow);
-}
-
-for(let i=0;i<5;i++){
-  const ray=document.createElement("div");
-  ray.className="abyss-ray";
-  ray.style.left=(i*22+5)+"%";
-  ray.style.opacity=.3+(i%3)*.15;
-  abyssLayer.appendChild(ray);
+ const glow=document.createElement("div");
+ glow.className="abyss-glow";
+ glow.style.left=(i*16-5)+"%";
+ glow.style.top=i%2===0?"10%":"55%";
+ abyssLayer.appendChild(glow);
 }
 
 ["🪼","🦑","🐙","🪼","✨","🪼"].forEach((emoji,i)=>{
-  const creature=document.createElement("div");
-  creature.className="abyss-creature";
-  creature.textContent=emoji;
-  creature.style.left=(i*17+5)+"%";
-  creature.style.top=(15+(i%3)*24)+"%";
-  creature.style.animationDelay=-i+"s";
-  abyssLayer.appendChild(creature);
+ const el=document.createElement("div");
+ el.className="abyss-creature";
+ el.textContent=emoji;
+ el.style.left=(i*17+5)+"%";
+ el.style.top=(15+(i%3)*24)+"%";
+ el.style.animationDelay=-i+"s";
+ abyssLayer.appendChild(el);
 });
 
 ["🪨","🪸","🪨","🌿","🪨"].forEach((emoji,i)=>{
-  const rock=document.createElement("div");
-  rock.className="abyss-rock";
-  rock.textContent=emoji;
-  rock.style.left=i*22+"%";
-  abyssLayer.appendChild(rock);
+ const el=document.createElement("div");
+ el.className="abyss-rock";
+ el.textContent=emoji;
+ el.style.left=i*22+"%";
+ abyssLayer.appendChild(el);
 });
 
+// LEVEL 4 - VOLCANIC DEPTHS
+for(let i=0;i<6;i++){
+ const glow=document.createElement("div");
+ glow.className="volcano-glow";
+ glow.style.left=(i*19-5)+"%";
+ glow.style.top=i%2===0?"15%":"55%";
+ volcanoLayer.appendChild(glow);
+}
+
+["🪨","🌋","🪨","🌋","🪨","🌋"].forEach((emoji,i)=>{
+ const rock=document.createElement("div");
+ rock.className="volcano-rock";
+ rock.textContent=emoji;
+ rock.style.left=i*18+"%";
+ volcanoLayer.appendChild(rock);
+});
+
+[12,35,61,82].forEach((position,i)=>{
+ const crack=document.createElement("div");
+ crack.className="volcano-crack";
+ crack.style.left=position+"%";
+ crack.style.height=(75+i*17)+"px";
+ volcanoLayer.appendChild(crack);
+});
+
+[8,29,52,75].forEach(position=>{
+ const vent=document.createElement("div");
+ vent.className="volcano-vent";
+ vent.style.left=position+"%";
+ volcanoLayer.appendChild(vent);
+});
+
+for(let i=0;i<18;i++){
+ const bubble=document.createElement("div");
+ bubble.className="lava-bubble";
+ bubble.style.left=Math.random()*100+"%";
+ bubble.style.animationDelay=-Math.random()*7+"s";
+ bubble.style.animationDuration=5+Math.random()*5+"s";
+ volcanoLayer.appendChild(bubble);
+}
+
 function updateEnvironment(){
-  reefLayer.style.display=level===1?"block":"none";
-  shipLayer.style.display=level===2?"block":"none";
-  abyssLayer.style.display=level===3?"block":"none";
+ reefLayer.style.display=level===1?"block":"none";
+ shipLayer.style.display=level===2?"block":"none";
+ abyssLayer.style.display=level===3?"block":"none";
+ volcanoLayer.style.display=level===4?"block":"none";
 }
 
 // HUD
-function makeElement(id,parent=gameContainer){
-  const el=document.createElement("div");
-  el.id=id;
-  parent.appendChild(el);
-  return el;
+function makeElement(id){
+ const el=document.createElement("div");
+ el.id=id;
+ gameContainer.appendChild(el);
+ return el;
 }
 
 const healthDisplay=makeElement("health-display");
@@ -177,76 +286,75 @@ const levelDisplay=makeElement("level-display");
 const alertBox=makeElement("game-alert");
 
 function updateHUD(){
-  healthDisplay.innerHTML="HULL: "+"♥".repeat(health)+"<span style='color:#777'>"+"♥".repeat(3-health)+"</span>";
-  document.getElementById("oxygen-number").textContent=Math.ceil(oxygen)+"%";
-  document.getElementById("oxygen-fill").style.width=oxygen+"%";
-  document.getElementById("oxygen-fill").style.background=oxygen<=25?"#ff405d":"linear-gradient(90deg,#00e5ff,#42ffb0)";
-  scoreDisplay.textContent="ENERGY: "+score;
-  levelDisplay.innerHTML="LEVEL "+level+"<br><span style='color:#72eaff'>"+levelNames[level-1]+"</span>";
+ healthDisplay.innerHTML="HULL: "+"♥".repeat(health)+"<span style='color:#777'>"+"♥".repeat(3-health)+"</span>";
+ document.getElementById("oxygen-number").textContent=Math.ceil(oxygen)+"%";
+ document.getElementById("oxygen-fill").style.width=oxygen+"%";
+ document.getElementById("oxygen-fill").style.background=oxygen<=25?"#ff405d":"linear-gradient(90deg,#00e5ff,#42ffb0)";
+ scoreDisplay.textContent="ENERGY: "+score;
+ levelDisplay.innerHTML="LEVEL "+level+"<br><span style='color:#72eaff'>"+levelNames[level-1]+"</span>";
 }
 
 function showAlert(message){
-  alertBox.textContent=message;
-  setTimeout(()=>{if(alertBox.textContent===message)alertBox.textContent="";},1200);
+ alertBox.textContent=message;
+ setTimeout(()=>{if(alertBox.textContent===message)alertBox.textContent="";},1200);
 }
 
 // OBJECT LAYERS
 const gateLayer=makeLayer("gate-layer");
-gateLayer.style.cssText="position:absolute;inset:0;z-index:3;pointer-events:none";
 const crystalLayer=makeLayer("crystal-layer");
-crystalLayer.style.cssText="position:absolute;inset:0;z-index:5;pointer-events:none";
 const mineLayer=makeLayer("mine-layer");
-mineLayer.style.cssText="position:absolute;inset:0;z-index:6;pointer-events:none";
 
 let gates=[],crystals=[],mines=[];
 let lastGateTime=0,lastCrystalTime=0,lastMineTime=0;
 
 function clearObjects(){
-  [...gates].forEach(g=>{g.top.remove();g.bottom.remove();});
-  [...crystals].forEach(c=>c.element.remove());
-  [...mines].forEach(m=>m.element.remove());
-  gates=[];crystals=[];mines=[];
+ gates.forEach(g=>{g.top.remove();g.bottom.remove();});
+ crystals.forEach(c=>c.element.remove());
+ mines.forEach(m=>m.element.remove());
+ gates=[];crystals=[];mines=[];
 }
 
 function nextLevel(){
-  if(level>=5){
-    gameOver("MISSION COMPLETE! You explored all five regions.");
-    return;
-  }
+ if(level>=5){
+  gameOver("MISSION COMPLETE! You explored all five regions.");
+  return;
+ }
 
-  level++;
-  levelScore=0;
-  clearObjects();
-  updateEnvironment();
-  updateHUD();
+ level++;
+ levelScore=0;
+ clearObjects();
+ updateEnvironment();
+ updateHUD();
 
-  const transition=makeElement("level-transition");
-  transition.innerHTML="<h1>LEVEL "+level+"</h1><h2>"+levelNames[level-1]+"</h2><p>New ocean region discovered!</p>";
-  setTimeout(()=>transition.remove(),2100);
+ const transition=makeElement("level-transition");
+ transition.innerHTML="<h1>LEVEL "+level+"</h1><h2>"+levelNames[level-1]+"</h2><p>New ocean region discovered!</p>";
+ setTimeout(()=>transition.remove(),2100);
 }
 
-// GAME EFFECTS
+// COLLISION EFFECTS
 function collisionEffect(x,y){
-  const ring=document.createElement("div");
-  ring.className="collision-ring";
-  ring.style.left=x+"px";
-  ring.style.top=y+"px";
-  gameContainer.appendChild(ring);
-  setTimeout(()=>ring.remove(),600);
+ const ring=document.createElement("div");
+ ring.className="collision-ring";
+ ring.style.left=x+"px";
+ ring.style.top=y+"px";
+ gameContainer.appendChild(ring);
+ setTimeout(()=>ring.remove(),600);
 }
 
 function submarineEffect(){
-  const r=submarine.getBoundingClientRect();
-  const c=gameContainer.getBoundingClientRect();
-  collisionEffect(r.left-c.left+r.width/2,r.top-c.top+r.height/2);
+ const r=submarine.getBoundingClientRect();
+ const c=gameContainer.getBoundingClientRect();
+ collisionEffect(r.left-c.left+r.width/2,r.top-c.top+r.height/2);
 }
 
+// GAME OVER
 function gameOver(reason){
-  if(!gameRunning)return;
-  gameRunning=false;
-  const screen=makeElement("game-over-screen");
-  screen.innerHTML="<h1>SUBMARINE MISSION</h1><p>"+reason+"</p><p>Final Energy: "+score+"</p><button id='restart-game'>RESTART</button>";
-  document.getElementById("restart-game").onclick=()=>location.reload();
+ if(!gameRunning)return;
+ gameRunning=false;
+
+ const screen=makeElement("game-over-screen");
+ screen.innerHTML="<h1>SUBMARINE MISSION</h1><p>"+reason+"</p><p>Final Energy: "+score+"</p><button id='restart-game'>RESTART</button>";
+ document.getElementById("restart-game").onclick=()=>location.reload();
 }
 
 // CONTROLS
@@ -256,161 +364,169 @@ document.addEventListener("keyup",e=>keys[e.code]=false);
 const controlKeys={up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight"};
 
 Object.keys(controlKeys).forEach(direction=>{
-  const button=document.getElementById(direction);
-  if(!button)return;
-  button.addEventListener("pointerdown",e=>{
-    e.preventDefault();
-    keys[controlKeys[direction]]=true;
-  });
-  ["pointerup","pointerleave","pointercancel"].forEach(action=>{
-    button.addEventListener(action,()=>keys[controlKeys[direction]]=false);
-  });
+ const button=document.getElementById(direction);
+ if(!button)return;
+
+ button.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  keys[controlKeys[direction]]=true;
+ });
+
+ ["pointerup","pointerleave","pointercancel"].forEach(action=>{
+  button.addEventListener(action,()=>keys[controlKeys[direction]]=false);
+ });
 });
 
 // SPAWNING
 function createGate(){
-  const gap=Math.max(145,205-level*10);
-  const h=gameContainer.clientHeight;
-  const topHeight=Math.random()*(h-gap-120)+60;
+ const gap=Math.max(145,205-level*10);
+ const h=gameContainer.clientHeight;
+ const topHeight=Math.random()*(h-gap-120)+60;
 
-  const top=document.createElement("div");
-  top.className="underwater-gate";
-  top.style.cssText=`left:${gameContainer.clientWidth}px;top:0;height:${topHeight}px`;
+ const top=document.createElement("div");
+ top.className="underwater-gate";
+ top.style.cssText=`left:${gameContainer.clientWidth}px;top:0;height:${topHeight}px`;
 
-  const bottom=document.createElement("div");
-  bottom.className="underwater-gate";
-  bottom.style.cssText=`left:${gameContainer.clientWidth}px;top:${topHeight+gap}px;height:${h-topHeight-gap}px`;
+ const bottom=document.createElement("div");
+ bottom.className="underwater-gate";
+ bottom.style.cssText=`left:${gameContainer.clientWidth}px;top:${topHeight+gap}px;height:${h-topHeight-gap}px`;
 
-  gateLayer.append(top,bottom);
-  gates.push({top,bottom,x:gameContainer.clientWidth});
+ gateLayer.append(top,bottom);
+ gates.push({top,bottom,x:gameContainer.clientWidth});
 }
 
 function createCrystal(){
-  const el=document.createElement("div");
-  el.textContent="💎";
-  el.style.cssText=`position:absolute;left:${gameContainer.clientWidth}px;top:${Math.random()*(gameContainer.clientHeight-100)+50}px;font-size:26px`;
-  crystalLayer.appendChild(el);
-  crystals.push({element:el,x:gameContainer.clientWidth});
+ const el=document.createElement("div");
+ el.textContent="💎";
+ el.style.cssText=`position:absolute;left:${gameContainer.clientWidth}px;top:${Math.random()*(gameContainer.clientHeight-100)+50}px;font-size:26px`;
+ crystalLayer.appendChild(el);
+ crystals.push({element:el,x:gameContainer.clientWidth});
 }
 
 function createMine(){
-  const el=document.createElement("div");
-  el.className="underwater-mine";
-  el.textContent="✹";
-  const y=Math.random()*(gameContainer.clientHeight-100)+50;
-  el.style.cssText=`left:${gameContainer.clientWidth}px;top:${y}px`;
-  mineLayer.appendChild(el);
-  mines.push({element:el,x:gameContainer.clientWidth,y,phase:Math.random()*6});
+ const el=document.createElement("div");
+ el.className="underwater-mine";
+ el.textContent="✹";
+ const y=Math.random()*(gameContainer.clientHeight-100)+50;
+ el.style.cssText=`left:${gameContainer.clientWidth}px;top:${y}px`;
+ mineLayer.appendChild(el);
+ mines.push({element:el,x:gameContainer.clientWidth,y,phase:Math.random()*6});
 }
 
 function checkCollision(a,b){
-  const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();
-  return !(x.right<y.left||x.left>y.right||x.bottom<y.top||x.top>y.bottom);
+ const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();
+ return !(x.right<y.left||x.left>y.right||x.bottom<y.top||x.top>y.bottom);
 }
 
 function damageSubmarine(){
-  if(invulnerable||!gameRunning)return;
-  health--;
-  updateHUD();
-  submarineEffect();
-  submarine.classList.add("submarine-hit");
-  invulnerable=true;
-  showAlert("HULL DAMAGED!");
+ if(invulnerable||!gameRunning)return;
 
-  setTimeout(()=>{
-    submarine.classList.remove("submarine-hit");
-    invulnerable=false;
-  },1200);
+ health--;
+ updateHUD();
+ submarineEffect();
+ submarine.classList.add("submarine-hit");
+ invulnerable=true;
+ showAlert("HULL DAMAGED!");
 
-  if(health<=0)gameOver("Your submarine ran out of health.");
+ setTimeout(()=>{
+  submarine.classList.remove("submarine-hit");
+  invulnerable=false;
+ },1200);
+
+ if(health<=0)gameOver("Your submarine ran out of health.");
 }
 
-// MAIN LOOP
+// MAIN GAME LOOP
 function gameLoop(timestamp){
+ if(!gameRunning)return;
+
+ const delta=previousTime?Math.min((timestamp-previousTime)/1000,.05):0;
+ previousTime=timestamp;
+
+ oxygen=Math.max(0,oxygen-1.5*delta);
+ updateHUD();
+
+ if(oxygen<=0){
+  gameOver("Your submarine ran out of oxygen.");
+  return;
+ }
+
+ const speed=220*delta;
+ if(keys.ArrowUp||keys.KeyW)submarineY-=speed;
+ if(keys.ArrowDown||keys.KeyS)submarineY+=speed;
+ if(keys.ArrowLeft||keys.KeyA)submarineX-=speed;
+ if(keys.ArrowRight||keys.KeyD)submarineX+=speed;
+
+ submarineX=Math.max(0,Math.min(90,submarineX));
+ submarineY=Math.max(5,Math.min(85,submarineY));
+ submarine.style.left=submarineX+"%";
+ submarine.style.top=submarineY+"%";
+
+ if(levelScore>=100){
+  nextLevel();
   if(!gameRunning)return;
+ }
 
-  const delta=previousTime?Math.min((timestamp-previousTime)/1000,.05):0;
-  previousTime=timestamp;
+ if(timestamp-lastGateTime>Math.max(1500,2800-level*180)){
+  createGate();lastGateTime=timestamp;
+ }
+ if(timestamp-lastCrystalTime>Math.max(1400,2200-level*100)){
+  createCrystal();lastCrystalTime=timestamp;
+ }
+ if(timestamp-lastMineTime>Math.max(2400,4200-level*250)){
+  createMine();lastMineTime=timestamp;
+ }
 
-  oxygen=Math.max(0,oxygen-1.5*delta);
-  updateHUD();
+ gates.forEach((g,i)=>{
+  g.x-=(150+level*15)*delta;
+  g.top.style.left=g.x+"px";
+  g.bottom.style.left=g.x+"px";
 
-  if(oxygen<=0){
-    gameOver("Your submarine ran out of oxygen.");
-    return;
+  if(checkCollision(submarine,g.top)||checkCollision(submarine,g.bottom)){
+   damageSubmarine();
+   g.top.remove();g.bottom.remove();
+   gates.splice(i,1);
+  }else if(g.x<-50){
+   g.top.remove();g.bottom.remove();
+   gates.splice(i,1);
   }
+ });
 
-  const speed=220*delta;
-  if(keys.ArrowUp||keys.KeyW)submarineY-=speed;
-  if(keys.ArrowDown||keys.KeyS)submarineY+=speed;
-  if(keys.ArrowLeft||keys.KeyA)submarineX-=speed;
-  if(keys.ArrowRight||keys.KeyD)submarineX+=speed;
+ crystals.forEach((c,i)=>{
+  c.x-=(180+level*10)*delta;
+  c.element.style.left=c.x+"px";
 
-  submarineX=Math.max(0,Math.min(90,submarineX));
-  submarineY=Math.max(5,Math.min(85,submarineY));
-  submarine.style.left=submarineX+"%";
-  submarine.style.top=submarineY+"%";
-
-  if(levelScore>=100){
-    nextLevel();
-    if(!gameRunning)return;
+  if(checkCollision(submarine,c.element)){
+   score+=10;
+   levelScore+=10;
+   updateHUD();
+   submarineEffect();
+   showAlert("+10 ENERGY!");
+   c.element.remove();
+   crystals.splice(i,1);
+  }else if(c.x<-40){
+   c.element.remove();
+   crystals.splice(i,1);
   }
+ });
 
-  if(timestamp-lastGateTime>Math.max(1500,2800-level*180)){
-    createGate();lastGateTime=timestamp;
+ mines.forEach((m,i)=>{
+  m.x-=(125+level*12)*delta;
+  m.phase+=delta*2;
+  m.element.style.left=m.x+"px";
+  m.element.style.top=m.y+Math.sin(m.phase)*22+"px";
+
+  if(checkCollision(submarine,m.element)){
+   damageSubmarine();
+   m.element.remove();
+   mines.splice(i,1);
+  }else if(m.x<-50){
+   m.element.remove();
+   mines.splice(i,1);
   }
-  if(timestamp-lastCrystalTime>Math.max(1400,2200-level*100)){
-    createCrystal();lastCrystalTime=timestamp;
-  }
-  if(timestamp-lastMineTime>Math.max(2400,4200-level*250)){
-    createMine();lastMineTime=timestamp;
-  }
+ });
 
-  gates.forEach((g,i)=>{
-    g.x-=(150+level*15)*delta;
-    g.top.style.left=g.x+"px";
-    g.bottom.style.left=g.x+"px";
-
-    if(checkCollision(submarine,g.top)||checkCollision(submarine,g.bottom)){
-      damageSubmarine();
-      g.top.remove();g.bottom.remove();
-      gates.splice(i,1);
-    }else if(g.x<-50){
-      g.top.remove();g.bottom.remove();
-      gates.splice(i,1);
-    }
-  });
-
-  crystals.forEach((c,i)=>{
-    c.x-=(180+level*10)*delta;
-    c.element.style.left=c.x+"px";
-
-    if(checkCollision(submarine,c.element)){
-      score+=10;levelScore+=10;
-      updateHUD();
-      submarineEffect();
-      showAlert("+10 ENERGY!");
-      c.element.remove();crystals.splice(i,1);
-    }else if(c.x<-40){
-      c.element.remove();crystals.splice(i,1);
-    }
-  });
-
-  mines.forEach((m,i)=>{
-    m.x-=(125+level*12)*delta;
-    m.phase+=delta*2;
-    m.element.style.left=m.x+"px";
-    m.element.style.top=m.y+Math.sin(m.phase)*22+"px";
-
-    if(checkCollision(submarine,m.element)){
-      damageSubmarine();
-      m.element.remove();mines.splice(i,1);
-    }else if(m.x<-50){
-      m.element.remove();mines.splice(i,1);
-    }
-  });
-
-  requestAnimationFrame(gameLoop);
+ requestAnimationFrame(gameLoop);
 }
 
 updateEnvironment();
