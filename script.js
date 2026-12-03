@@ -1236,3 +1236,62 @@ updateComboHUD();
 applySkin(0);
 
 requestAnimationFrame(gameLoop);
+// ==========================================
+// PHASE 27 - HIGH SCORE SYSTEM
+// ==========================================
+
+let bestScore = Number(localStorage.getItem("submarineBestScore")) || 0;
+
+// Add best score to HUD
+const bestScoreDisplay = document.createElement("div");
+bestScoreDisplay.id = "best-score-display";
+bestScoreDisplay.innerHTML =
+  `🏆 Best Score: <span id="best-score-value">${bestScore}</span>`;
+
+hud.appendChild(bestScoreDisplay);
+
+function updateBestScore() {
+  if (score > bestScore) {
+    bestScore = score;
+
+    localStorage.setItem(
+      "submarineBestScore",
+      bestScore
+    );
+
+    document.getElementById("best-score-value").textContent =
+      bestScore;
+  }
+}
+
+// Watch score changes
+const scoreObserver = new MutationObserver(() => {
+  updateBestScore();
+});
+
+scoreObserver.observe(
+  document.getElementById("score-text"),
+  { childList: true, characterData: true, subtree: true }
+);
+
+// Save final score when the game ends
+const originalEndGame = endGame;
+
+endGame = function(won = false) {
+  updateBestScore();
+  originalEndGame(won);
+
+  const resultHeading =
+    gameContainer.querySelector("h1");
+
+  if (resultHeading && bestScore > 0) {
+    const record = document.createElement("h3");
+    record.textContent = "🏆 All-Time Best: " + bestScore;
+    resultHeading.parentElement.appendChild(record);
+  }
+};
+
+// Initial display
+updateBestScore();
+
+console.log("Phase 27: High Score System Activated!");
