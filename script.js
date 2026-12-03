@@ -1401,3 +1401,91 @@ console.log("Phase 28: Achievement System Activated!");
 updateBestScore();
 
 console.log("Phase 27: High Score System Activated!");
+// ==========================================
+// PHASE 29 - SOUND EFFECTS SYSTEM
+// ==========================================
+
+const audioContext = new (
+  window.AudioContext || window.webkitAudioContext
+)();
+
+let soundEnabled = true;
+
+function playGameSound(frequency, duration = 0.15, type = "sine") {
+  if (!soundEnabled) return;
+
+  if (audioContext.state === "suspended") {
+    audioContext.resume();
+  }
+
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(
+    frequency,
+    audioContext.currentTime
+  );
+
+  gain.gain.setValueAtTime(0.12, audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(
+    0.001,
+    audioContext.currentTime + duration
+  );
+
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+
+  oscillator.start();
+  oscillator.stop(audioContext.currentTime + duration);
+}
+
+const soundButton = document.createElement("button");
+soundButton.textContent = "🔊 SOUND ON";
+soundButton.style.cssText = `
+  position:absolute;top:55px;right:175px;z-index:160;
+  padding:7px 10px;border-radius:8px;
+  background:#073b5c;color:white;
+  border:1px solid white;font-weight:bold;
+`;
+gameContainer.appendChild(soundButton);
+
+soundButton.onclick = () => {
+  soundEnabled = !soundEnabled;
+  soundButton.textContent =
+    soundEnabled ? "🔊 SOUND ON" : "🔇 SOUND OFF";
+
+  if (soundEnabled) playGameSound(600);
+};
+
+// Crystal collection sound
+const phase29AddCombo = addCombo;
+addCombo = function() {
+  playGameSound(850, 0.12);
+  phase29AddCombo();
+};
+
+// Damage sound
+const phase29DamagePlayer = damagePlayer;
+damagePlayer = function() {
+  if (!invulnerable && !shieldActive && !gameOver) {
+    playGameSound(140, 0.3, "sawtooth");
+  }
+  phase29DamagePlayer();
+};
+
+// Treasure sound
+const phase29CollectTreasure = collectTreasure;
+collectTreasure = function(treasure, index) {
+  playGameSound(1100, 0.3);
+  phase29CollectTreasure(treasure, index);
+};
+
+// Power-up sound
+const phase29CollectPowerUp = collectPowerUp;
+collectPowerUp = function(power) {
+  playGameSound(700, 0.2);
+  phase29CollectPowerUp(power);
+};
+
+console.log("Phase 29: Sound System Activated!");
