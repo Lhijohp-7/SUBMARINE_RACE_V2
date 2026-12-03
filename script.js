@@ -1,122 +1,80 @@
 // ==========================================
-// SUBMARINE RACE - PHASE 20
-// POWER-UPS SYSTEM
+// SUBMARINE RACE - PHASE 21
+// MISSION & ACHIEVEMENT SYSTEM
 // ==========================================
 
 const gameContainer = document.getElementById("game-container");
 const submarine = document.getElementById("submarine");
 
-let health = 3;
-let oxygen = 100;
-let score = 0;
-let levelScore = 0;
-let level = 1;
+let health = 3, oxygen = 100, score = 0, levelScore = 0, level = 1;
+let submarineX = 15, submarineY = 50;
+let gameOver = false, invulnerable = false;
+let shieldActive = false, speedActive = false, speedMultiplier = 1;
 
-let submarineX = 15;
-let submarineY = 50;
-
-let gameOver = false;
-let gameRunning = true;
-let invulnerable = false;
-
-let gates = [];
-let crystals = [];
-let mines = [];
-let challenges = [];
-let powerUps = [];
-let effects = [];
-
+let gates = [], crystals = [], mines = [], challenges = [], powerUps = [];
 let keys = {};
 let lastTime = 0;
-let gateTimer = 0;
-let crystalTimer = 0;
-let mineTimer = 0;
-let challengeTimer = 0;
-let powerUpTimer = 0;
-let oxygenTimer = 0;
+let gateTimer = 0, crystalTimer = 0, mineTimer = 0;
+let challengeTimer = 0, powerUpTimer = 0, oxygenTimer = 0;
 
 const LEVEL_NAMES = [
-  "Coral Reef",
-  "Sunken Ship",
-  "Dark Abyss",
-  "Volcanic Depths",
-  "Lost Atlantis"
+  "Coral Reef", "Sunken Ship", "Dark Abyss",
+  "Volcanic Depths", "Lost Atlantis"
 ];
 
 // ==========================================
-// GAME STYLE
+// STYLES
 // ==========================================
 
 const style = document.createElement("style");
 style.textContent = `
 #game-hud {
-  position:absolute;
-  top:10px;
-  left:10px;
-  z-index:100;
-  color:white;
-  font-family:Arial,sans-serif;
-  font-weight:bold;
-  text-shadow:0 2px 5px black;
-  line-height:1.7;
+  position:absolute;top:10px;left:10px;z-index:100;
+  color:white;font-family:Arial;font-weight:bold;
+  text-shadow:0 2px 5px black;line-height:1.6;
   pointer-events:none;
 }
 .hud-bar {
-  width:125px;
-  height:9px;
-  background:#263746;
-  border-radius:10px;
-  overflow:hidden;
+  width:125px;height:9px;background:#263746;
+  border-radius:10px;overflow:hidden;
 }
-.hud-fill {
-  height:100%;
-  transition:width .2s;
-  border-radius:10px;
-}
+.hud-fill {height:100%;border-radius:10px;transition:width .2s}
 #health-fill {background:#ff4757;width:100%}
 #oxygen-fill {background:#00d2ff;width:100%}
 #powerup-message {
-  position:absolute;
-  top:18%;
-  left:50%;
-  transform:translateX(-50%);
-  z-index:120;
-  color:#fff;
-  font:bold 18px Arial;
-  text-shadow:0 2px 8px #000;
+  position:absolute;top:18%;left:50%;
+  transform:translateX(-50%);z-index:120;
+  color:white;font:bold 18px Arial;
+  text-shadow:0 2px 8px black;text-align:center;
   pointer-events:none;
-  text-align:center;
 }
+#mission-panel {
+  position:absolute;right:10px;top:10px;z-index:100;
+  background:rgba(0,0,0,.55);color:white;
+  padding:10px;border-radius:10px;
+  font:12px Arial;max-width:155px;
+  pointer-events:none;
+}
+#mission-title {font-weight:bold;color:#ffe66d;margin-bottom:5px}
+#mission-progress {margin-top:5px;color:#7df9ff}
 .powerup {
-  position:absolute;
-  width:34px;
-  height:34px;
-  border-radius:50%;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-size:21px;
-  font-weight:bold;
-  z-index:8;
-  box-shadow:0 0 16px currentColor;
+  position:absolute;width:34px;height:34px;
+  border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:21px;z-index:8;
   animation:powerFloat 1.2s ease-in-out infinite alternate;
 }
 @keyframes powerFloat {
-  from {transform:translateY(-5px) scale(.95)}
-  to {transform:translateY(5px) scale(1.08)}
+  from {transform:translateY(-5px)}
+  to {transform:translateY(5px)}
 }
-.power-shield {background:#168cff;color:#bdeaff}
-.power-oxygen {background:#00bfa5;color:#d1fff4}
-.power-repair {background:#e84393;color:#ffe0ef}
-.power-speed {background:#ff9f1a;color:#fff0c2}
+.power-shield {background:#168cff}
+.power-oxygen {background:#00bfa5}
+.power-repair {background:#e84393}
+.power-speed {background:#ff9f1a}
 .collision-effect {
-  position:absolute;
-  width:25px;
-  height:25px;
-  border:3px solid #fff;
-  border-radius:50%;
-  pointer-events:none;
-  z-index:20;
+  position:absolute;width:25px;height:25px;
+  border:3px solid white;border-radius:50%;
+  pointer-events:none;z-index:20;
   animation:effectPop .45s forwards;
 }
 @keyframes effectPop {
@@ -132,7 +90,7 @@ document.head.appendChild(style);
 const hud = document.createElement("div");
 hud.id = "game-hud";
 hud.innerHTML = `
-  <div id="level-text">LEVEL 1 - CORAL REEF</div>
+  <div id="level-text"></div>
   <div>Score: <span id="score-text">0</span></div>
   <div>Health</div>
   <div class="hud-bar"><div id="health-fill" class="hud-fill"></div></div>
@@ -142,6 +100,15 @@ hud.innerHTML = `
 `;
 gameContainer.appendChild(hud);
 
+const missionPanel = document.createElement("div");
+missionPanel.id = "mission-panel";
+missionPanel.innerHTML = `
+  <div id="mission-title">MISSION</div>
+  <div id="mission-name"></div>
+  <div id="mission-progress"></div>
+`;
+gameContainer.appendChild(missionPanel);
+
 const message = document.createElement("div");
 message.id = "powerup-message";
 gameContainer.appendChild(message);
@@ -149,36 +116,97 @@ gameContainer.appendChild(message);
 function showMessage(text) {
   message.textContent = text;
   clearTimeout(showMessage.timer);
-  showMessage.timer = setTimeout(() => {
-    message.textContent = "";
-  }, 1500);
+  showMessage.timer = setTimeout(() => message.textContent = "", 1600);
 }
 
 function updateHUD() {
   document.getElementById("score-text").textContent = score;
   document.getElementById("crystal-text").textContent = levelScore;
-  document.getElementById("health-fill").style.width =
-    (health / 3 * 100) + "%";
-  document.getElementById("oxygen-fill").style.width =
-    oxygen + "%";
+  document.getElementById("health-fill").style.width = (health / 3 * 100) + "%";
+  document.getElementById("oxygen-fill").style.width = oxygen + "%";
   document.getElementById("level-text").textContent =
     "LEVEL " + level + " - " + LEVEL_NAMES[level - 1].toUpperCase();
 }
 
 // ==========================================
-// ENVIRONMENT
+// MISSION SYSTEM
+// ==========================================
+
+let missionIndex = 0;
+let missionProgress = 0;
+let missionCompleted = false;
+let gatesPassed = 0;
+let crystalsCollected = 0;
+let survivalTime = 0;
+
+const missions = [
+  { name: "Collect 5 crystals", target: 5, type: "crystal", reward: 50 },
+  { name: "Pass 3 gates", target: 3, type: "gate", reward: 60 },
+  { name: "Collect 8 crystals", target: 8, type: "crystal", reward: 80 },
+  { name: "Survive for 30 seconds", target: 30, type: "time", reward: 100 },
+  { name: "Pass 5 gates", target: 5, type: "gate", reward: 120 }
+];
+
+function updateMission() {
+  const mission = missions[missionIndex];
+  if (!mission) {
+    document.getElementById("mission-name").textContent = "All missions completed!";
+    document.getElementById("mission-progress").textContent = "🏆 Explorer!";
+    return;
+  }
+
+  document.getElementById("mission-name").textContent = mission.name;
+  document.getElementById("mission-progress").textContent =
+    missionProgress + " / " + mission.target;
+}
+
+function progressMission(type, amount = 1) {
+  if (missionCompleted) return;
+
+  const mission = missions[missionIndex];
+  if (!mission || mission.type !== type) return;
+
+  missionProgress += amount;
+
+  if (missionProgress >= mission.target) {
+    missionCompleted = true;
+    score += mission.reward;
+    showMessage("🏆 MISSION COMPLETE! +" + mission.reward);
+    updateHUD();
+
+    setTimeout(() => {
+      missionIndex++;
+      missionProgress = 0;
+      missionCompleted = false;
+      updateMission();
+      showMessage("NEW MISSION!");
+    }, 1200);
+  } else {
+    updateMission();
+  }
+}
+
+// ==========================================
+// ENVIRONMENTS
 // ==========================================
 
 const environmentLayer = document.createElement("div");
-environmentLayer.id = "environment-layer";
 environmentLayer.style.cssText =
   "position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1";
 gameContainer.appendChild(environmentLayer);
 
+function addDecoration(symbol, left, top, size) {
+  const item = document.createElement("div");
+  item.textContent = symbol;
+  item.style.cssText =
+    `position:absolute;left:${left};top:${top};font-size:${size}px;opacity:.7`;
+  environmentLayer.appendChild(item);
+}
+
 function createEnvironment() {
   environmentLayer.innerHTML = "";
 
-  const colors = [
+  const backgrounds = [
     ["#ff8c42", "#087e8b"],
     ["#8b6b4a", "#142c42"],
     ["#161b4a", "#020617"],
@@ -187,7 +215,7 @@ function createEnvironment() {
   ];
 
   gameContainer.style.background =
-    `linear-gradient(180deg,${colors[level - 1][0]},${colors[level - 1][1]})`;
+    `linear-gradient(180deg,${backgrounds[level - 1][0]},${backgrounds[level - 1][1]})`;
 
   if (level === 1) {
     for (let i = 0; i < 8; i++) {
@@ -225,16 +253,8 @@ function createEnvironment() {
   }
 }
 
-function addDecoration(symbol, left, top, size) {
-  const item = document.createElement("div");
-  item.textContent = symbol;
-  item.style.cssText =
-    `position:absolute;left:${left};top:${top};font-size:${size}px;opacity:.7`;
-  environmentLayer.appendChild(item);
-}
-
 // ==========================================
-// GAME OBJECT LAYERS
+// OBJECT LAYERS
 // ==========================================
 
 function createLayer(id) {
@@ -254,61 +274,49 @@ const powerUpLayer = createLayer("powerup-layer");
 const effectLayer = createLayer("effect-layer");
 
 // ==========================================
-// POWER-UP SYSTEM
+// OBJECT HELPERS
+// ==========================================
+
+function createObject(layer, symbol, x, y, size) {
+  const element = document.createElement("div");
+  element.textContent = symbol;
+  element.style.cssText =
+    `position:absolute;font-size:${size}px;left:${x}%;top:${y}%;`;
+  layer.appendChild(element);
+  return { element, x, y };
+}
+
+function positionObject(object) {
+  object.element.style.left = object.x + "%";
+  object.element.style.top = object.y + "%";
+}
+
+// ==========================================
+// POWER-UPS
 // ==========================================
 
 const POWER_TYPES = [
-  {
-    type: "shield",
-    symbol: "🛡️",
-    className: "power-shield",
-    message: "SHIELD ACTIVATED!"
-  },
-  {
-    type: "oxygen",
-    symbol: "💧",
-    className: "power-oxygen",
-    message: "OXYGEN REFILLED!"
-  },
-  {
-    type: "repair",
-    symbol: "❤️",
-    className: "power-repair",
-    message: "HULL REPAIRED!"
-  },
-  {
-    type: "speed",
-    symbol: "⚡",
-    className: "power-speed",
-    message: "SPEED BOOST!"
-  }
+  { type: "shield", symbol: "🛡️", className: "power-shield" },
+  { type: "oxygen", symbol: "💧", className: "power-oxygen" },
+  { type: "repair", symbol: "❤️", className: "power-repair" },
+  { type: "speed", symbol: "⚡", className: "power-speed" }
 ];
-
-let shieldActive = false;
-let speedActive = false;
-let speedMultiplier = 1;
 
 function createPowerUp() {
   if (powerUps.length >= 2) return;
 
-  const selected =
-    POWER_TYPES[Math.floor(Math.random() * POWER_TYPES.length)];
-
+  const selected = POWER_TYPES[Math.floor(Math.random() * POWER_TYPES.length)];
   const element = document.createElement("div");
   element.className = "powerup " + selected.className;
   element.textContent = selected.symbol;
-
   powerUpLayer.appendChild(element);
 
   powerUps.push({
     element,
     type: selected.type,
     x: 105,
-    y: 15 + Math.random() * 70,
-    speed: 0.018 + level * 0.002
+    y: 15 + Math.random() * 70
   });
-
-  positionObject(powerUps[powerUps.length - 1]);
 }
 
 function collectPowerUp(power) {
@@ -349,116 +357,59 @@ function collectPowerUp(power) {
 }
 
 // ==========================================
-// OBJECT POSITIONING
-// ==========================================
-
-function positionObject(object) {
-  object.element.style.left = object.x + "%";
-  object.element.style.top = object.y + "%";
-}
-
-function createObject(layer, symbol, className, x, y, size) {
-  const element = document.createElement("div");
-  element.textContent = symbol;
-  element.style.cssText =
-    `position:absolute;font-size:${size}px;left:${x}%;top:${y}%;`;
-  if (className) element.className = className;
-  layer.appendChild(element);
-
-  return { element, x, y };
-}
-
-// ==========================================
-// GATES
+// CREATE OBSTACLES
 // ==========================================
 
 function createGate() {
   const gap = Math.max(28, 42 - level * 2);
   const gapY = 20 + Math.random() * (65 - gap / 2);
 
-  const top = createObject(
-    gateLayer, "🟩", "", 105, 0, 30
-  );
-  const bottom = createObject(
-    gateLayer, "🟩", "", 105, gapY + gap, 30
-  );
+  const top = createObject(gateLayer, "", 105, 0, 30);
+  const bottom = createObject(gateLayer, "", 105, gapY + gap, 30);
 
   top.element.style.width = "28px";
   top.element.style.height = gapY + "%";
   top.element.style.background = "#16a34a";
-  top.element.textContent = "";
 
   bottom.element.style.width = "28px";
   bottom.element.style.height = (100 - gapY - gap) + "%";
   bottom.element.style.background = "#16a34a";
-  bottom.element.textContent = "";
 
-  gates.push({
-    top,
-    bottom,
-    x: 105,
-    gapY,
-    gap,
-    passed: false
-  });
+  gates.push({ top, bottom, x: 105, gapY, gap, passed: false });
 }
-
-// ==========================================
-// CRYSTALS
-// ==========================================
 
 function createCrystal() {
-  const crystal = createObject(
-    crystalLayer, "💎", "", 105, 15 + Math.random() * 70, 25
-  );
-
-  crystals.push(crystal);
+  crystals.push(createObject(
+    crystalLayer, "💎", 105, 15 + Math.random() * 70, 25
+  ));
 }
-
-// ==========================================
-// MINES
-// ==========================================
 
 function createMine() {
   const mine = createObject(
-    mineLayer, "💣", "", 105, 15 + Math.random() * 70, 27
+    mineLayer, "💣", 105, 15 + Math.random() * 70, 27
   );
-
-  mine.direction = Math.random() > .5 ? 1 : -1;
   mines.push(mine);
 }
 
-// ==========================================
-// LEVEL CHALLENGES
-// ==========================================
-
 function createChallenge() {
   const symbols = ["🌿", "🪵", "🔮", "🔥", "⚡"];
-  const challenge = createObject(
-    challengeLayer,
-    symbols[level - 1],
-    "",
-    105,
-    15 + Math.random() * 70,
-    32
-  );
-
-  challenges.push(challenge);
+  challenges.push(createObject(
+    challengeLayer, symbols[level - 1],
+    105, 15 + Math.random() * 70, 32
+  ));
 }
 
 // ==========================================
-// COLLISION
+// COLLISION AND DAMAGE
 // ==========================================
 
 function isColliding(a, b) {
-  const rectA = a.getBoundingClientRect();
-  const rectB = b.getBoundingClientRect();
+  const A = a.getBoundingClientRect();
+  const B = b.getBoundingClientRect();
 
   return !(
-    rectA.right < rectB.left ||
-    rectA.left > rectB.right ||
-    rectA.bottom < rectB.top ||
-    rectA.top > rectB.bottom
+    A.right < B.left || A.left > B.right ||
+    A.bottom < B.top || A.top > B.bottom
   );
 }
 
@@ -468,7 +419,6 @@ function createEffect(x, y) {
   effect.style.left = x + "%";
   effect.style.top = y + "%";
   effectLayer.appendChild(effect);
-
   setTimeout(() => effect.remove(), 500);
 }
 
@@ -484,10 +434,8 @@ function damagePlayer() {
 
   health--;
   invulnerable = true;
-
   createEffect(submarineX, submarineY);
   updateHUD();
-
   submarine.style.opacity = ".4";
 
   setTimeout(() => {
@@ -511,6 +459,14 @@ function nextLevel() {
   level++;
   levelScore = 0;
 
+  gates.forEach(g => {
+    g.top.element.remove();
+    g.bottom.element.remove();
+  });
+  [crystals, mines, challenges, powerUps].forEach(array => {
+    array.forEach(item => item.element.remove());
+  });
+
   gates = [];
   crystals = [];
   mines = [];
@@ -529,25 +485,20 @@ function nextLevel() {
 }
 
 // ==========================================
-// GAME OVER / WIN
+// GAME OVER
 // ==========================================
 
 function endGame(won = false) {
+  if (gameOver) return;
   gameOver = true;
 
   const screen = document.createElement("div");
   screen.style.cssText = `
-    position:absolute;
-    inset:0;
-    z-index:200;
+    position:absolute;inset:0;z-index:200;
     background:rgba(0,0,0,.85);
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    color:white;
-    font-family:Arial;
-    text-align:center;
+    display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+    color:white;font-family:Arial;text-align:center;
   `;
 
   screen.innerHTML = `
@@ -562,14 +513,11 @@ function endGame(won = false) {
   `;
 
   gameContainer.appendChild(screen);
-
-  document.getElementById("restart-game").onclick = () => {
-    location.reload();
-  };
+  document.getElementById("restart-game").onclick = () => location.reload();
 }
 
 // ==========================================
-// PLAYER CONTROLS
+// CONTROLS
 // ==========================================
 
 document.addEventListener("keydown", event => {
@@ -590,9 +538,7 @@ function setupTouch(id, code) {
   });
 
   ["pointerup", "pointerleave", "pointercancel"].forEach(type => {
-    button.addEventListener(type, () => {
-      keys[code] = false;
-    });
+    button.addEventListener(type, () => keys[code] = false);
   });
 }
 
@@ -606,7 +552,7 @@ setupTouch("right", "ArrowRight");
 // ==========================================
 
 function movePlayer(delta) {
-  const movement = 0.035 * delta * speedMultiplier;
+  const movement = .035 * delta * speedMultiplier;
 
   if (keys.ArrowUp || keys.KeyW) submarineY -= movement;
   if (keys.ArrowDown || keys.KeyS) submarineY += movement;
@@ -625,31 +571,26 @@ function movePlayer(delta) {
 // ==========================================
 
 function updateObjects(delta) {
-  const speed = (0.018 + level * 0.004) * delta;
+  const speed = (.018 + level * .004) * delta;
 
   for (let i = gates.length - 1; i >= 0; i--) {
     const gate = gates[i];
     gate.x -= speed;
 
-    gate.top.x = gate.x;
-    gate.bottom.x = gate.x;
-
     gate.top.element.style.left = gate.x + "%";
     gate.bottom.element.style.left = gate.x + "%";
 
-    if (
-      !gate.passed &&
-      gate.x < submarineX + 5 &&
-      gate.x > submarineX - 5
-    ) {
+    if (!gate.passed && gate.x < submarineX + 5 && gate.x > submarineX - 5) {
       gate.passed = true;
 
-      const safeTop = submarineY > gate.gapY + 2;
-      const safeBottom = submarineY < gate.gapY + gate.gap - 5;
+      const safe = submarineY > gate.gapY + 2 &&
+        submarineY < gate.gapY + gate.gap - 5;
 
-      if (!safeTop || !safeBottom) damagePlayer();
+      if (!safe) damagePlayer();
       else {
         score += 10;
+        gatesPassed++;
+        progressMission("gate");
         updateHUD();
       }
     }
@@ -664,12 +605,13 @@ function updateObjects(delta) {
   for (let i = crystals.length - 1; i >= 0; i--) {
     const crystal = crystals[i];
     crystal.x -= speed;
-
     positionObject(crystal);
 
     if (isColliding(submarine, crystal.element)) {
       score += 10;
       levelScore++;
+      crystalsCollected++;
+      progressMission("crystal");
       crystal.element.remove();
       crystals.splice(i, 1);
       updateHUD();
@@ -688,7 +630,6 @@ function updateObjects(delta) {
     const mine = mines[i];
     mine.x -= speed;
     mine.y += Math.sin(Date.now() / 300 + i) * .08;
-
     positionObject(mine);
 
     if (isColliding(submarine, mine.element)) {
@@ -708,7 +649,6 @@ function updateObjects(delta) {
     const challenge = challenges[i];
     challenge.x -= speed * 1.1;
     challenge.y += Math.sin(Date.now() / 400 + i) * .07;
-
     positionObject(challenge);
 
     if (isColliding(submarine, challenge.element)) {
@@ -728,7 +668,6 @@ function updateObjects(delta) {
     const power = powerUps[i];
     power.x -= speed * .8;
     power.y += Math.sin(Date.now() / 350 + i) * .05;
-
     positionObject(power);
 
     if (isColliding(submarine, power.element)) {
@@ -752,7 +691,6 @@ function gameLoop(timestamp) {
   if (gameOver) return;
 
   if (!lastTime) lastTime = timestamp;
-
   const delta = Math.min(timestamp - lastTime, 40);
   lastTime = timestamp;
 
@@ -764,6 +702,7 @@ function gameLoop(timestamp) {
   challengeTimer += delta;
   powerUpTimer += delta;
   oxygenTimer += delta;
+  survivalTime += delta;
 
   if (gateTimer > Math.max(1800, 3000 - level * 200)) {
     createGate();
@@ -801,14 +740,20 @@ function gameLoop(timestamp) {
     }
   }
 
+  if (survivalTime >= 1000) {
+    progressMission("time", 1);
+    survivalTime = 0;
+  }
+
   updateObjects(delta);
   requestAnimationFrame(gameLoop);
 }
 
 // ==========================================
-// START GAME
+// START
 // ==========================================
 
 createEnvironment();
 updateHUD();
+updateMission();
 requestAnimationFrame(gameLoop);
