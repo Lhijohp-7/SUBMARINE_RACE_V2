@@ -1,458 +1,345 @@
+// PHASE 9 - SUBMARINE HEALTH SYSTEM
 
-const submarine = document.getElementById("submarine");
 const gameContainer = document.getElementById("game-container");
+const submarine = document.getElementById("submarine");
 
-if (!submarine || !gameContainer) {
-  console.error("Game elements not found!");
-} else {
+let keys = {};
+let score = 0;
+let health = 3;
+let gameRunning = true;
+let invulnerable = false;
 
-// CONTROLS
-const buttons = {
-  up: document.getElementById("up-button"),
-  down: document.getElementById("down-button"),
-  left: document.getElementById("left-button"),
-  right: document.getElementById("right-button")
-};
+let submarineX = 50;
+let submarineY = 50;
 
-let submarineX = 0;
-let submarineY = 0;
-const moveSpeed = 4;
+const gameWidth = () => gameContainer.clientWidth;
+const gameHeight = () => gameContainer.clientHeight;
 
-const keysPressed = new Set();
-const touchDirections = new Set();
-
-const keyMap = {
-  ArrowUp: "up",
-  ArrowDown: "down",
-  ArrowLeft: "left",
-  ArrowRight: "right",
-  KeyW: "up",
-  KeyS: "down",
-  KeyA: "left",
-  KeyD: "right"
-};
-
-gameContainer.tabIndex = 0;
-
-gameContainer.addEventListener("pointerdown", () => {
-  gameContainer.focus({ preventScroll: true });
-});
-
-document.addEventListener("keydown", event => {
-  const direction = keyMap[event.code];
-  if (!direction) return;
-  event.preventDefault();
-  keysPressed.add(direction);
-}, true);
-
-document.addEventListener("keyup", event => {
-  const direction = keyMap[event.code];
-  if (!direction) return;
-  event.preventDefault();
-  keysPressed.delete(direction);
-}, true);
-
-window.addEventListener("blur", () => {
-  keysPressed.clear();
-  touchDirections.clear();
-});
-
-// MOBILE BUTTONS
-function setupTouchButton(button, direction) {
-  if (!button) return;
-
-  button.addEventListener("pointerdown", event => {
-    event.preventDefault();
-    touchDirections.add(direction);
-    button.setPointerCapture(event.pointerId);
-  });
-
-  function release(event) {
-    event.preventDefault();
-    touchDirections.delete(direction);
-  }
-
-  button.addEventListener("pointerup", release);
-  button.addEventListener("pointercancel", release);
-
-  button.addEventListener("lostpointercapture", () => {
-    touchDirections.delete(direction);
-  });
+const style = document.createElement("style");
+style.textContent = `
+#health-display {
+  position:absolute;
+  top:65px;
+  left:20px;
+  z-index:30;
+  color:white;
+  font-size:18px;
+  font-weight:bold;
+  font-family:Arial,sans-serif;
+  text-shadow:0 0 8px cyan;
 }
-
-setupTouchButton(buttons.up, "up");
-setupTouchButton(buttons.down, "down");
-setupTouchButton(buttons.left, "left");
-setupTouchButton(buttons.right, "right");
-
-// PHASE 7 + 8 STYLING
-const gameStyle = document.createElement("style");
-
-gameStyle.textContent = `
-#gate-layer, #crystal-layer {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
+.health-heart {
+  color:#ff405d;
+  font-size:23px;
+  margin-left:4px;
 }
-
-#gate-layer { z-index: 3; }
-#crystal-layer { z-index: 5; }
-
-.underwater-gate {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 38px;
+#game-alert {
+  position:absolute;
+  top:42%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  z-index:40;
+  color:white;
+  font-size:25px;
+  font-weight:bold;
+  text-align:center;
+  text-shadow:0 0 15px cyan;
+  pointer-events:none;
 }
-
-.gate-section {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  background: linear-gradient(90deg,#102e46,#24728d,#102b43);
-  border: 1px solid #43eaff;
-  box-shadow: 0 0 12px #00cfff,
-              inset 0 0 12px rgba(0,220,255,.3);
+#game-over-screen {
+  position:absolute;
+  inset:0;
+  z-index:100;
+  background:rgba(0,10,30,.9);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  color:white;
+  font-family:Arial,sans-serif;
+  text-align:center;
 }
-
-.gate-light {
-  position: absolute;
-  left: -5px;
-  width: 48px;
-  height: 4px;
-  background: #b9fbff;
-  box-shadow: 0 0 12px 4px #00dfff;
+#game-over-screen h1 {
+  color:#ff405d;
+  font-size:36px;
 }
-
-.gate-top .gate-light { bottom: 0; }
-.gate-bottom .gate-light { top: 0; }
-
-#gate-alert {
-  position: absolute;
-  z-index: 8;
-  top: 22%;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #ffdc75;
-  font: 600 13px "Segoe UI", Arial, sans-serif;
-  letter-spacing: 3px;
-  opacity: 0;
-  pointer-events: none;
-  white-space: nowrap;
-  text-shadow: 0 0 12px #ff9d32;
+#game-over-screen p {
+  font-size:20px;
 }
-
-#gate-alert.show { opacity: 1; }
-
-#game-score {
-  position: absolute;
-  z-index: 7;
-  top: 14px;
-  right: 18px;
-  color: #a8faff;
-  font: bold 18px "Segoe UI", sans-serif;
-  letter-spacing: 2px;
-  text-shadow: 0 0 12px #00dfff;
-  pointer-events: none;
+#restart-game {
+  padding:13px 25px;
+  border:0;
+  border-radius:8px;
+  background:#00cfff;
+  color:#00152b;
+  font-size:17px;
+  font-weight:bold;
+  cursor:pointer;
 }
-
-.energy-crystal {
-  position: absolute;
-  width: 24px;
-  height: 24px;
-  transform: rotate(45deg);
-  border: 2px solid #b9ffff;
-  background: linear-gradient(135deg,#e4ffff,#00d9ff,#0875b9);
-  box-shadow: 0 0 12px 4px #00dfff,
-              inset 0 0 8px white;
-  border-radius: 5px;
+.submarine-hit {
+  animation:hitFlash .2s alternate 5;
 }
-
-.energy-crystal::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  background: white;
-  opacity: .8;
-  box-shadow: 0 0 10px white;
-}
-
-.crystal-collected {
-  animation: crystalFlash .35s ease-out forwards;
-}
-
-@keyframes crystalFlash {
-  from { opacity: 1; transform: scale(1) rotate(45deg); }
-  to { opacity: 0; transform: scale(2.5) rotate(135deg); }
+@keyframes hitFlash {
+  from {opacity:1;}
+  to {opacity:.2;}
 }
 `;
+document.head.appendChild(style);
 
-document.head.appendChild(gameStyle);
+// HEALTH DISPLAY
+const healthDisplay = document.createElement("div");
+healthDisplay.id = "health-display";
+gameContainer.appendChild(healthDisplay);
 
-// GAME LAYERS
+function updateHealth() {
+  healthDisplay.innerHTML =
+    "HULL: " +
+    "♥".repeat(health) +
+    "<span style='color:#777'>" +
+    "♥".repeat(3 - health) +
+    "</span>";
+}
+
+updateHealth();
+
+// ALERT
+const alertBox = document.createElement("div");
+alertBox.id = "game-alert";
+gameContainer.appendChild(alertBox);
+
+function showAlert(message) {
+  alertBox.textContent = message;
+  setTimeout(() => {
+    if (alertBox.textContent === message) {
+      alertBox.textContent = "";
+    }
+  }, 1200);
+}
+
+// GAME OVER
+function gameOver() {
+  gameRunning = false;
+
+  const screen = document.createElement("div");
+  screen.id = "game-over-screen";
+  screen.innerHTML = `
+    <h1>SUBMARINE DISABLED</h1>
+    <p>Your submarine has run out of health.</p>
+    <p>Energy collected: ${score}</p>
+    <button id="restart-game">RESTART</button>
+  `;
+
+  gameContainer.appendChild(screen);
+
+  document.getElementById("restart-game").addEventListener("click", () => {
+    location.reload();
+  });
+}
+
+// CONTROLS
+document.addEventListener("keydown", event => {
+  keys[event.code] = true;
+});
+
+document.addEventListener("keyup", event => {
+  keys[event.code] = false;
+});
+
+const controls = {
+  up: "ArrowUp",
+  down: "ArrowDown",
+  left: "ArrowLeft",
+  right: "ArrowRight"
+};
+
+Object.keys(controls).forEach(direction => {
+  const button = document.getElementById(direction);
+
+  if (button) {
+    button.addEventListener("pointerdown", event => {
+      event.preventDefault();
+      keys[controls[direction]] = true;
+    });
+
+    ["pointerup", "pointerleave", "pointercancel"].forEach(action => {
+      button.addEventListener(action, () => {
+        keys[controls[direction]] = false;
+      });
+    });
+  }
+});
+
+// GATES
 const gateLayer = document.createElement("div");
 gateLayer.id = "gate-layer";
+gateLayer.style.cssText =
+  "position:absolute;inset:0;pointer-events:none;z-index:3;";
 gameContainer.appendChild(gateLayer);
 
+const gateStyle = document.createElement("style");
+gateStyle.textContent = `
+.underwater-gate {
+  position:absolute;
+  width:38px;
+  background:linear-gradient(90deg,#075b85,#00cfff,#075b85);
+  box-shadow:0 0 15px #00cfff;
+}
+`;
+document.head.appendChild(gateStyle);
+
+let gates = [];
+let lastGateTime = 0;
+
+function createGate() {
+  const gap = 205;
+  const height = gameHeight();
+  const topHeight = Math.random() * (height - gap - 120) + 60;
+
+  const top = document.createElement("div");
+  top.className = "underwater-gate";
+  top.style.left = gameWidth() + "px";
+  top.style.top = "0";
+  top.style.height = topHeight + "px";
+
+  const bottom = document.createElement("div");
+  bottom.className = "underwater-gate";
+  bottom.style.left = gameWidth() + "px";
+  bottom.style.top = topHeight + gap + "px";
+  bottom.style.height = height - topHeight - gap + "px";
+
+  gateLayer.append(top, bottom);
+  gates.push({ top, bottom, x: gameWidth(), hit: false });
+}
+
+// CRYSTALS
 const crystalLayer = document.createElement("div");
-crystalLayer.id = "crystal-layer";
+crystalLayer.style.cssText =
+  "position:absolute;inset:0;pointer-events:none;z-index:5;";
 gameContainer.appendChild(crystalLayer);
 
-const alertMessage = document.createElement("div");
-alertMessage.id = "gate-alert";
-alertMessage.textContent = "WARNING — GATE COLLISION";
-gameContainer.appendChild(alertMessage);
-
 const scoreDisplay = document.createElement("div");
-scoreDisplay.id = "game-score";
+scoreDisplay.className = "game-score";
+scoreDisplay.style.cssText =
+  "position:absolute;top:20px;right:20px;z-index:30;color:white;font:bold 18px Arial;";
 scoreDisplay.textContent = "ENERGY: 0";
 gameContainer.appendChild(scoreDisplay);
 
-// GAME DATA
-let score = 0;
-let gates = [];
 let crystals = [];
-
-let lastGateTime = 0;
 let lastCrystalTime = 0;
-let lastFrameTime = 0;
 
-const gateWidth = 38;
-const gateGap = 205;
-const gateSpeed = 150;
-const gateInterval = 2800;
-
-const crystalSpeed = 180;
-const crystalInterval = 2200;
-
-// CREATE GATES
-function createGate() {
-  const height = gameContainer.clientHeight;
-  const safeMargin = 90;
-
-  const availableSpace = Math.max(
-    1,
-    height - gateGap - safeMargin * 2
-  );
-
-  const gapTop = safeMargin +
-    Math.random() * availableSpace;
-
-  const gapBottom = gapTop + gateGap;
-
-  const gate = document.createElement("div");
-  gate.className = "underwater-gate";
-
-  const topSection = document.createElement("div");
-  topSection.className = "gate-section gate-top";
-  topSection.style.height = gapTop + "px";
-
-  const topLight = document.createElement("div");
-  topLight.className = "gate-light";
-  topSection.appendChild(topLight);
-
-  const bottomSection = document.createElement("div");
-  bottomSection.className = "gate-section gate-bottom";
-  bottomSection.style.height = (height - gapBottom) + "px";
-
-  const bottomLight = document.createElement("div");
-  bottomLight.className = "gate-light";
-  bottomSection.appendChild(bottomLight);
-
-  gate.appendChild(topSection);
-  gate.appendChild(bottomSection);
-
-  gateLayer.appendChild(gate);
-
-  gates.push({
-    element: gate,
-    x: gameContainer.clientWidth,
-    gapTop,
-    gapBottom
-  });
-}
-
-// CREATE ENERGY CRYSTALS
 function createCrystal() {
   const crystal = document.createElement("div");
-  crystal.className = "energy-crystal";
-
-  const height = gameContainer.clientHeight;
-  const safeY = Math.max(30, height - 60);
-
-  const y = 30 + Math.random() * (safeY - 30);
-
+  crystal.textContent = "💎";
+  crystal.style.cssText =
+    "position:absolute;left:" + gameWidth() +
+    "px;top:" + (Math.random() * (gameHeight() - 100) + 50) +
+    "px;font-size:25px;";
   crystalLayer.appendChild(crystal);
-
-  crystals.push({
-    element: crystal,
-    x: gameContainer.clientWidth,
-    y
-  });
-
-  crystal.style.left = gameContainer.clientWidth + "px";
-  crystal.style.top = y + "px";
+  crystals.push({ element: crystal, x: gameWidth() });
 }
 
-// SCORE
-function updateScore() {
-  scoreDisplay.textContent = "ENERGY: " + score;
+// COLLISION
+function checkCollision(a, b) {
+  const r1 = a.getBoundingClientRect();
+  const r2 = b.getBoundingClientRect();
+
+  return !(
+    r1.right < r2.left ||
+    r1.left > r2.right ||
+    r1.bottom < r2.top ||
+    r1.top > r2.bottom
+  );
 }
 
-// CRYSTAL COLLECTION
-function updateCrystals(deltaTime) {
-  const sub = submarine.getBoundingClientRect();
+function damageSubmarine() {
+  if (invulnerable || !gameRunning) return;
 
-  for (let i = crystals.length - 1; i >= 0; i--) {
-    const crystal = crystals[i];
+  health--;
+  updateHealth();
+  invulnerable = true;
 
-    crystal.x -= crystalSpeed * deltaTime;
-    crystal.element.style.left = crystal.x + "px";
+  submarine.classList.add("submarine-hit");
+  showAlert("HULL DAMAGED!");
 
-    const rect = crystal.element.getBoundingClientRect();
+  setTimeout(() => {
+    submarine.classList.remove("submarine-hit");
+    invulnerable = false;
+  }, 1200);
 
-    const collected =
-      sub.right > rect.left &&
-      sub.left < rect.right &&
-      sub.bottom > rect.top &&
-      sub.top < rect.bottom;
-
-    if (collected) {
-      score += 10;
-      updateScore();
-
-      crystal.element.classList.add("crystal-collected");
-
-      setTimeout(() => crystal.element.remove(), 350);
-
-      crystals.splice(i, 1);
-      continue;
-    }
-
-    if (crystal.x + 24 < 0) {
-      crystal.element.remove();
-      crystals.splice(i, 1);
-    }
+  if (health <= 0) {
+    gameOver();
   }
 }
 
-// GATE COLLISION
-function checkCollision(gate) {
-  const sub = submarine.getBoundingClientRect();
-  const gateRect = gate.element.getBoundingClientRect();
+// MAIN GAME LOOP
+let previousTime = 0;
 
-  const horizontalOverlap =
-    sub.right > gateRect.left &&
-    sub.left < gateRect.right;
-
-  if (!horizontalOverlap) return false;
-
-  const fitsGap =
-    sub.top >= gateRect.top + gate.gapTop &&
-    sub.bottom <= gateRect.top + gate.gapBottom;
-
-  return !fitsGap;
-}
-
-// ALERT
-let alertTimeout;
-
-function showAlert() {
-  alertMessage.classList.add("show");
-
-  clearTimeout(alertTimeout);
-
-  alertTimeout = setTimeout(() => {
-    alertMessage.classList.remove("show");
-  }, 1100);
-}
-
-// SUBMARINE MOVEMENT
-function moveSubmarine() {
-  let horizontal = 0;
-  let vertical = 0;
-
-  if (keysPressed.has("left") || touchDirections.has("left")) horizontal--;
-  if (keysPressed.has("right") || touchDirections.has("right")) horizontal++;
-  if (keysPressed.has("up") || touchDirections.has("up")) vertical--;
-  if (keysPressed.has("down") || touchDirections.has("down")) vertical++;
-
-  if (horizontal && vertical) {
-    horizontal *= Math.SQRT1_2;
-    vertical *= Math.SQRT1_2;
-  }
-
-  submarineX += horizontal * moveSpeed;
-  submarineY += vertical * moveSpeed;
-
-  const bounds = gameContainer.getBoundingClientRect();
-
-  const maxX = (bounds.width - submarine.offsetWidth) / 2;
-  const maxY = (bounds.height - submarine.offsetHeight) / 2;
-
-  submarineX = Math.max(-maxX, Math.min(maxX, submarineX));
-  submarineY = Math.max(-maxY, Math.min(maxY, submarineY));
-
-  submarine.style.left = `calc(50% + ${submarineX}px)`;
-  submarine.style.top = `calc(57% + ${submarineY}px)`;
-}
-
-// UPDATE GATES
-function updateGates(deltaTime) {
-  for (let i = gates.length - 1; i >= 0; i--) {
-    const gate = gates[i];
-
-    gate.x -= gateSpeed * deltaTime;
-    gate.element.style.left = gate.x + "px";
-
-    if (checkCollision(gate)) {
-      showAlert();
-
-      submarineX = 0;
-      submarineY = 0;
-
-      submarine.style.left = "50%";
-      submarine.style.top = "57%";
-
-      gate.element.remove();
-      gates.splice(i, 1);
-      continue;
-    }
-
-    if (gate.x + gateWidth < 0) {
-      gate.element.remove();
-      gates.splice(i, 1);
-    }
-  }
-}
-
-// MAIN LOOP
 function gameLoop(timestamp) {
-  const deltaTime = lastFrameTime
-    ? Math.min((timestamp - lastFrameTime) / 1000, 0.05)
-    : 0;
+  if (!gameRunning) return;
 
-  lastFrameTime = timestamp;
+  const delta = Math.min((timestamp - previousTime) / 1000, 0.05);
+  previousTime = timestamp;
 
-  moveSubmarine();
+  const speed = 220 * delta;
 
-  if (timestamp - lastGateTime > gateInterval) {
+  if (keys.ArrowUp || keys.KeyW) submarineY -= speed;
+  if (keys.ArrowDown || keys.KeyS) submarineY += speed;
+  if (keys.ArrowLeft || keys.KeyA) submarineX -= speed;
+  if (keys.ArrowRight || keys.KeyD) submarineX += speed;
+
+  submarineX = Math.max(0, Math.min(90, submarineX));
+  submarineY = Math.max(5, Math.min(85, submarineY));
+
+  submarine.style.left = submarineX + "%";
+  submarine.style.top = submarineY + "%";
+
+  if (timestamp - lastGateTime > 2800) {
     createGate();
     lastGateTime = timestamp;
   }
 
-  if (timestamp - lastCrystalTime > crystalInterval) {
+  if (timestamp - lastCrystalTime > 2200) {
     createCrystal();
     lastCrystalTime = timestamp;
   }
 
-  updateGates(deltaTime);
-  updateCrystals(deltaTime);
+  gates.forEach((gate, index) => {
+    gate.x -= 150 * delta;
+    gate.top.style.left = gate.x + "px";
+    gate.bottom.style.left = gate.x + "px";
+
+    if (!gate.hit &&
+        (checkCollision(submarine, gate.top) ||
+         checkCollision(submarine, gate.bottom))) {
+      gate.hit = true;
+      damageSubmarine();
+      gate.top.remove();
+      gate.bottom.remove();
+    }
+
+    if (gate.x < -50) {
+      gate.top.remove();
+      gate.bottom.remove();
+      gates.splice(index, 1);
+    }
+  });
+
+  crystals.forEach((crystal, index) => {
+    crystal.x -= 180 * delta;
+    crystal.element.style.left = crystal.x + "px";
+
+    if (checkCollision(submarine, crystal.element)) {
+      score += 10;
+      scoreDisplay.textContent = "ENERGY: " + score;
+      crystal.element.remove();
+      crystals.splice(index, 1);
+    } else if (crystal.x < -40) {
+      crystal.element.remove();
+      crystals.splice(index, 1);
+    }
+  });
 
   requestAnimationFrame(gameLoop);
 }
 
 requestAnimationFrame(gameLoop);
-
-}
