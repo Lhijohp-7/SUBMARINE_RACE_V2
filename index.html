@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,100 +7,98 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div>
+        <h1>🌊 SUBMARINE RACE</h1>
+        <p>Explore the deep. Collect treasures. Become the Ocean Master.</p>
+      </div>
+      <div class="top-actions">
+        <button id="soundBtn">🔊 Sound</button>
+        <button id="pauseBtn">⏸ Pause</button>
+      </div>
+    </header>
 
-<main id="game-container" tabindex="0">
+    <section class="game-area" id="gameArea">
+      <canvas id="gameCanvas"></canvas>
 
-  <div class="ocean-background"></div>
-  <div class="light-rays"></div>
-  <div class="ocean-glow"></div>
+      <div class="hud">
+        <div class="hud-card">
+          <span id="levelName">LEVEL 1 · CORAL REEF</span>
+          <strong>⭐ <span id="score">0</span></strong>
+          <small>Best: <span id="bestScore">0</span></small>
+        </div>
 
-  <!-- Floating bubbles -->
-  <div class="bubbles">
-    <span></span><span></span><span></span><span></span>
-    <span></span><span></span><span></span><span></span>
-    <span></span><span></span><span></span><span></span>
-    <span></span><span></span><span></span><span></span>
-    <span></span><span></span><span></span><span></span>
-  </div>
+        <div class="hud-card bars">
+          <div>❤️ Health <span id="healthText">3/3</span></div>
+          <div class="bar"><div id="healthBar" class="health-fill"></div></div>
+          <div>💧 Oxygen <span id="oxygenText">100%</span></div>
+          <div class="bar"><div id="oxygenBar" class="oxygen-fill"></div></div>
+        </div>
 
-  <!-- Animated sea creatures -->
-  <div class="sea-life">
+        <div class="hud-card">
+          <div>💎 Crystals: <strong id="crystals">0</strong>/10</div>
+          <div>💰 Treasures: <strong id="treasures">0</strong></div>
+          <div>🔥 Combo: <strong id="combo">0</strong></div>
+          <div>✨ Multiplier: <strong id="multiplier">x1</strong></div>
+        </div>
+      </div>
 
-    <span class="fish fish-one">🐠</span>
-    <span class="fish fish-two">🐟</span>
-    <span class="fish fish-three">🐡</span>
-    <span class="fish fish-four">🐠</span>
-    <span class="fish fish-five">🐟</span>
-    <span class="fish fish-six">🐠</span>
+      <div id="message" class="message"></div>
 
-    <span class="jellyfish jelly-one">🪼</span>
-    <span class="jellyfish jelly-two">🪼</span>
+      <div id="startScreen" class="screen">
+        <div class="screen-card">
+          <div class="big-icon">🚤</div>
+          <h2>DEEP SEA ADVENTURE</h2>
+          <p>Explore five underwater worlds, collect crystals and avoid danger!</p>
+          <button id="startBtn" class="primary-btn">START ADVENTURE</button>
+          <p class="hint">Move with WASD or arrow keys. Touch controls are available below.</p>
+        </div>
+      </div>
 
-    <span class="turtle">🐢</span>
-    <span class="crab">🦀</span>
-    <span class="octopus">🐙</span>
-    <span class="starfish">⭐</span>
+      <div id="pauseScreen" class="screen hidden">
+        <div class="screen-card">
+          <div class="big-icon">⏸️</div>
+          <h2>GAME PAUSED</h2>
+          <button id="resumeBtn" class="primary-btn">RESUME</button>
+          <button id="pauseRestartBtn" class="secondary-btn">RESTART</button>
+        </div>
+      </div>
 
-  </div>
+      <div id="endScreen" class="screen hidden">
+        <div class="screen-card">
+          <div class="big-icon" id="endIcon">🏆</div>
+          <h2 id="endTitle">ADVENTURE COMPLETE!</h2>
+          <p id="endDescription"></p>
+          <div class="result-stats">
+            <div>⭐ Score <strong id="finalScore">0</strong></div>
+            <div>💎 Crystals <strong id="finalCrystals">0</strong></div>
+            <div>💰 Treasures <strong id="finalTreasures">0</strong></div>
+            <div>🔥 Best combo <strong id="finalCombo">0</strong></div>
+          </div>
+          <button id="playAgainBtn" class="primary-btn">PLAY AGAIN</button>
+        </div>
+      </div>
+    </section>
 
-  <!-- Extra underwater atmosphere -->
-  <div class="underwater-particles">
-    <span></span><span></span><span></span>
-    <span></span><span></span><span></span>
-    <span></span><span></span><span></span>
-    <span></span><span></span><span></span>
-  </div>
+    <section class="bottom-panel">
+      <div class="mission">
+        <strong>🎯 CURRENT MISSION</strong>
+        <span id="missionText">Collect 5 crystals</span>
+        <div class="mission-track"><div id="missionBar"></div></div>
+      </div>
 
-  <!-- Game title -->
-  <section class="welcome">
-    <h1>SUBMARINE RACE</h1>
-    <p>Explore the mysterious deep sea</p>
-    <div class="welcome-line"></div>
-  </section>
+      <div class="touch-controls">
+        <button data-key="ArrowUp" class="up">▲</button>
+        <button data-key="ArrowLeft" class="left">◀</button>
+        <button data-key="ArrowDown" class="down">▼</button>
+        <button data-key="ArrowRight" class="right">▶</button>
+      </div>
+    </section>
 
-  <!-- Submarine -->
-  <div class="submarine" id="submarine">
-    <div class="sub-tail"></div>
-    <div class="sub-fin"></div>
+    <footer>🌊 Submarine Race · Five worlds · One legendary adventure</footer>
+  </main>
 
-    <div class="sub-body">
-      <div class="sub-window"></div>
-      <div class="sub-light"></div>
-      <div class="sub-detail"></div>
-    </div>
-
-    <div class="sub-propeller">
-      <span></span>
-    </div>
-
-    <div class="sub-beam"></div>
-  </div>
-
-  <!-- Phone controls -->
-  <div class="mobile-controls">
-    <button id="up-button" aria-label="Move up">▲</button>
-
-    <div class="horizontal-controls">
-      <button id="left-button" aria-label="Move left">◀</button>
-      <button id="down-button" aria-label="Move down">▼</button>
-      <button id="right-button" aria-label="Move right">▶</button>
-    </div>
-  </div>
-
-  <!-- Ocean floor -->
-  <div class="ocean-floor">
-    <span>🪸</span>
-    <span>🌿</span>
-    <span>🪸</span>
-    <span>🪨</span>
-    <span>🌿</span>
-    <span>🪸</span>
-    <span>🐚</span>
-    <span>🪸</span>
-  </div>
-
-</main>
-
-<script src="script.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
